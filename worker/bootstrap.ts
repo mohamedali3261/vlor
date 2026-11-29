@@ -50,6 +50,7 @@ const ALTER_COLUMNS = [
   `ALTER TABLE orders ADD COLUMN discount INTEGER NOT NULL DEFAULT 0`,
   `ALTER TABLE orders ADD COLUMN coupon_code TEXT`,
   `ALTER TABLE orders ADD COLUMN tracking_hash TEXT`,
+  `ALTER TABLE orders ADD COLUMN customer_email TEXT`,
   `ALTER TABLE admins ADD COLUMN role TEXT NOT NULL DEFAULT 'owner' CHECK(role IN ('owner','orders'))`,
   `ALTER TABLE admins ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0 CHECK(must_change_password IN (0, 1))`,
 ];

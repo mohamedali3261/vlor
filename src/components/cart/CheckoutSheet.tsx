@@ -1,5 +1,5 @@
 import { governorates } from "@/lib/governorates";
-import { loadProfile, saveProfile, type ProfileDetails } from "@/lib/localProfile";
+import { emptyDetails, loadProfile, saveProfile, type ProfileDetails } from "@/lib/localProfile";
 import { Button } from "@/components/ui/Button";
 import { Portal, SmartImage } from "@/components/ui/Primitives";
 import { Check, Copy, Truck, X } from "@/components/ui/icons";
@@ -9,7 +9,7 @@ import { useToast } from "@/context/ToastContext";
 import { useBodyLock } from "@/hooks/useUi";
 import { useLang } from "@/i18n/LanguageContext";
 import { formatPrice } from "@/lib/format";
-import { cartMessage, copyText, type OrderCustomer } from "@/lib/messaging";
+import { cartMessage, copyText, isValidEmail, type OrderCustomer } from "@/lib/messaging";
 import { cn } from "@/utils/cn";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import "@/styles/checkout.css";
@@ -28,9 +28,9 @@ export function CheckoutSheet({ open, onClose }: CheckoutSheetProps) {
   const ar = lang === "ar";
   useBodyLock(open);
   const [step, setStep] = useState<"details" | "sent">("details");
-  const [customer, setCustomer] = useState<OrderCustomer>(() => ({ ...(loadProfile()?.details ?? { name: "", phone: "", additionalPhone: "", city: "", address: "" }), note: "" }));
+  const [customer, setCustomer] = useState<OrderCustomer>(() => ({ ...(loadProfile()?.details ?? emptyDetails()), note: "" }));
   const [remember, setRemember] = useState(() => !!loadProfile());
-  const [errors, setErrors] = useState<{ name?: boolean; phone?: boolean; additionalPhone?: boolean; city?: boolean; address?: boolean }>({});
+  const [errors, setErrors] = useState<{ name?: boolean; phone?: boolean; additionalPhone?: boolean; email?: boolean; city?: boolean; address?: boolean }>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const submittingRef = useRef(false);
@@ -39,7 +39,7 @@ export function CheckoutSheet({ open, onClose }: CheckoutSheetProps) {
   const [quoteState, setQuoteState] = useState<"idle" | "loading" | "error" | "ready">("idle");
   const [quoteIssue, setQuoteIssue] = useState<"unavailable" | "other">("other");
   const [quoteAttempt, setQuoteAttempt] = useState(0);
-  const [confirmation, setConfirmation] = useState<{ id: string; tracking: string; total: number; message: string; profileName: string | null } | null>(null);
+  const [confirmation, setConfirmation] = useState<{ id: string; tracking: string; total: number; message: string; profileName: string | null; email: string } | null>(null);
   const quoteInput = { city: customer.city, items: lines.map(({ productId, ml, qty }) => ({ productId, ml, qty })) };
   const quoteSignature = JSON.stringify(quoteInput);
   const activeQuote = quote?.signature === quoteSignature ? quote : null;
@@ -81,15 +81,15 @@ export function CheckoutSheet({ open, onClose }: CheckoutSheetProps) {
   const set = (key: keyof OrderCustomer, value: string) => { setSubmitError(""); setCustomer((previous) => ({ ...previous, [key]: value })); };
   const validPhone = (phone: string) => /^[+\d\s()-]{8,30}$/.test(phone.trim()) && phone.replace(/\D/g, "").length >= 8;
   const validate = () => {
-    const next = { name: customer.name.trim().length < 2, phone: !validPhone(customer.phone), additionalPhone: Boolean(customer.additionalPhone?.trim()) && !validPhone(customer.additionalPhone ?? ""), city: !customer.city, address: customer.address.trim().length < 6 };
+    const next = { name: customer.name.trim().length < 2, phone: !validPhone(customer.phone), additionalPhone: Boolean(customer.additionalPhone?.trim()) && !validPhone(customer.additionalPhone ?? ""), email: Boolean(customer.email?.trim()) && !isValidEmail(customer.email ?? ""), city: !customer.city, address: customer.address.trim().length < 6 };
     setErrors(next);
-    if (Object.values(next).some(Boolean)) push(ar ? "راجع البيانات المطلوبة وأرقام الموبيل." : "Check the required details and mobile numbers.", "error");
+    if (Object.values(next).some(Boolean)) push(ar ? (next.email ? "راجع البيانات المطلوبة وصيغة الإيميل." : "راجع البيانات المطلوبة وأرقام الموبيل.") : (next.email ? "Check the required details and the email address." : "Check the required details and mobile numbers."), "error");
     return !Object.values(next).some(Boolean);
   };
   const saveDeliveryDetails = () => {
     if (!validate()) return;
     const prior=loadProfile();
-    const details:ProfileDetails={name:customer.name.trim(),phone:customer.phone.trim(),additionalPhone:(customer.additionalPhone ?? '').trim(),city:customer.city,address:customer.address.trim()};
+    const details:ProfileDetails={name:customer.name.trim(),phone:customer.phone.trim(),additionalPhone:(customer.additionalPhone ?? '').trim(),email:(customer.email ?? '').trim(),city:customer.city,address:customer.address.trim()};
     if (saveProfile({...prior,details,orders:prior?.orders ?? []})) {
       setRemember(true);
       push(ar ? "تم حفظ بيانات التوصيل على هذا المتصفح للطلبات القادمة." : "Delivery details saved on this browser for future orders.");
@@ -146,14 +146,14 @@ export function CheckoutSheet({ open, onClose }: CheckoutSheetProps) {
       }
       if (!response.ok || !result.id || !result.trackingToken || typeof result.total !== "number" || !Number.isFinite(result.total)) throw new Error("Order response unavailable");
       if (remember) {
-        const details: ProfileDetails = { name: customer.name.trim(), phone: customer.phone.trim(), additionalPhone: (customer.additionalPhone ?? "").trim(), city: customer.city, address: customer.address.trim() };
+        const details: ProfileDetails = { name: customer.name.trim(), phone: customer.phone.trim(), additionalPhone: (customer.additionalPhone ?? "").trim(), email: (customer.email ?? "").trim(), city: customer.city, address: customer.address.trim() };
         const prior = loadProfile();
         const ok = saveProfile({ ...prior, details, orders: [{ id: result.id, token: result.trackingToken }, ...(prior?.orders ?? []).filter(order => order.id !== result.id)].slice(0, 20) });
         if (!ok) push(ar ? "تم الطلب، لكن تعذر حفظ البروفيل على هذا المتصفح. احفظ رابط التتبع." : "Order placed, but this browser could not save the profile. Save your tracking link.", "error");
       }
       const message = `${ar ? "رقم الطلب" : "Order"}: ${result.id}\n${orderText()}`;
       const profileName = loadProfile()?.displayName?.trim() || null;
-      setConfirmation({ id: result.id, tracking: result.trackingToken, total: result.total, message, profileName });
+      setConfirmation({ id: result.id, tracking: result.trackingToken, total: result.total, message, profileName, email: (customer.email ?? "").trim() });
       setStep("sent"); closeCart(); clear();
       pendingRef.current = null; try { sessionStorage.removeItem("malika.pendingOrder"); } catch { /* no action needed */ }
       push(ar ? "تم تسجيل طلبك بنجاح." : "Your order was placed successfully.");
@@ -190,6 +190,7 @@ export function CheckoutSheet({ open, onClose }: CheckoutSheetProps) {
               <label className="checkout-field"><span>{ar ? "رقم الموبيل" : "Mobile number"} *</span><input type="tel" value={customer.phone} onChange={(e) => set("phone", e.target.value)} className={cn("field", errors.phone && "border-rose-400 bg-rose-50")} inputMode="tel" dir="ltr" maxLength={30} autoComplete="tel" aria-invalid={!!errors.phone} /></label>
               <label className="checkout-field"><span>{ar ? "رقم إضافي (اختياري)" : "Additional number (optional)"}</span><input type="tel" value={customer.additionalPhone ?? ""} onChange={(e) => set("additionalPhone", e.target.value)} className={cn("field", errors.additionalPhone && "border-rose-400 bg-rose-50")} inputMode="tel" dir="ltr" maxLength={30} aria-invalid={!!errors.additionalPhone} /></label>
             </div>
+            <label className="checkout-field"><span>{ar ? "الإيميل (اختياري)" : "Email (optional)"}</span><input type="email" value={customer.email ?? ""} onChange={(e) => set("email", e.target.value)} className={cn("field", errors.email && "border-rose-400 bg-rose-50")} inputMode="email" dir="ltr" maxLength={254} autoComplete="email" placeholder="name@gmail.com" aria-invalid={!!errors.email} /><small className="mt-1 block text-[11px] font-normal leading-relaxed text-mist">{ar ? "اكتب جيميلك لو عايز توصلك رسالة على إيميلك بكل تحديث في حالة طلبك." : "Add your Gmail to receive an email whenever your order status changes."}</small></label>
             <label className="checkout-field"><span>{t("cart.city")} *</span><select value={customer.city} onChange={(e) => set("city", e.target.value)} className={cn("field", errors.city && "border-rose-400 bg-rose-50")} aria-invalid={!!errors.city}><option value="">{t("cart.cityPh")}</option>{governorates.map((governorate) => <option key={governorate.en} value={governorate.en}>{l(governorate)}</option>)}</select></label>
             <label className="checkout-field"><span>{t("cart.address")} *</span><textarea value={customer.address} onChange={(e) => set("address", e.target.value)} rows={2} className={cn("field resize-y", errors.address && "border-rose-400 bg-rose-50")} placeholder={t("cart.addressPh")} autoComplete="street-address" maxLength={500} aria-invalid={!!errors.address} /></label>
             <label className="checkout-field"><span>{t("cart.noteField")}</span><input value={customer.note} onChange={(e) => set("note", e.target.value)} className="field" maxLength={1000} /></label>
@@ -219,7 +220,7 @@ export function CheckoutSheet({ open, onClose }: CheckoutSheetProps) {
             <p className="font-bold text-ink">{ar ? (confirmation?.profileName ? <>شكرًا يا <bdi className="break-words">{confirmation.profileName}</bdi> على ثقتك واختيارك لينا 🤍</> : "شكرًا على ثقتك واختيارك لينا 🤍") : (confirmation?.profileName ? <>Thank you, <bdi className="break-words">{confirmation.profileName}</bdi>, for choosing us 🤍</> : "Thank you for choosing us 🤍")}</p>
             <p className="mt-2 text-mist">{ar ? "سعداء إنك بتتسوق مع VLOR، وهنعمل كل جهدنا علشان نكون دايمًا عند حسن ظنك." : "We're delighted to have you shop with VLOR, and we'll do our best to live up to your trust."}</p>
           </div>
-          {confirmation && <><p className="mt-3 text-xs text-mist">{ar ? "رقم الطلب" : "Order"}: <bdi>{confirmation.id}</bdi></p><p className="mt-2 font-bold">{ar ? "الإجمالي المؤكد" : "Confirmed total"}: {formatPrice(confirmation.total, lang)}</p><a className="mt-4 underline" href={`#/track/${confirmation.tracking}`}>{ar ? "تتبع طلبك — احفظ الرابط" : "Track your order — save this link"}</a><Button data-analytics="copy-order" variant="outline" className="mt-5" onClick={copyOrder} icon={<Copy className="h-4 w-4" />} iconPosition="start">{ar ? "نسخ الطلب" : "Copy order"}</Button></>}
+          {confirmation && <><p className="mt-3 text-xs text-mist">{ar ? "رقم الطلب" : "Order"}: <bdi>{confirmation.id}</bdi></p><p className="mt-2 font-bold">{ar ? "الإجمالي المؤكد" : "Confirmed total"}: {formatPrice(confirmation.total, lang)}</p>{confirmation.email && <p className="mt-2 text-xs text-mist" role="status">{ar ? <>هنبعتلك على <bdi dir="ltr">{confirmation.email}</bdi> رسالة بأي تحديث في حالة الطلب 📩</> : <>We'll email <bdi dir="ltr">{confirmation.email}</bdi> whenever your order status changes 📩</>}</p>}<a className="mt-4 underline" href={`#/track/${confirmation.tracking}`}>{ar ? "تتبع طلبك — احفظ الرابط" : "Track your order — save this link"}</a><Button data-analytics="copy-order" variant="outline" className="mt-5" onClick={copyOrder} icon={<Copy className="h-4 w-4" />} iconPosition="start">{ar ? "نسخ الطلب" : "Copy order"}</Button></>}
         </div>}
       </div>
     </div>

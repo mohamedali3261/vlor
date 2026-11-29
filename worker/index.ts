@@ -2,6 +2,8 @@ import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import { z } from 'zod';
 import { ensureStoreReady } from './bootstrap';
+import { buildOrderReceivedEmail, buildOrderStatusEmail, EMAIL_PATTERN, emptyPublicMailConfig, maskMailConfig, parseMailConfig, sendMail, type MailConfig, type OrderEmailOrder } from './email';
+import { socketConnect } from './socket';
 
 type Env = { Bindings: { DB: D1Database }, Variables: { adminId: string; role: "owner" | "orders"; mustChangePassword: boolean } };
 const app = new Hono<Env>();
@@ -15,7 +17,7 @@ const product = z.object({
   notes: z.object({ top: z.array(localized).max(30), heart: z.array(localized).max(30), base: z.array(localized).max(30) }),
   images: z.array(z.string().max(2048)).max(20), cutout: z.string().max(2048).optional(), accent: text(50), showOnHome: z.boolean().optional(), showOnShop: z.boolean().optional(), featured: z.boolean().optional(), isNew: z.boolean().optional(), bestseller: z.boolean().optional(), rating: z.number().min(0).max(5), reviews: z.number().int().min(0), longevity: text(100), sillage: localized, createdAt: text(100)
 }).strict();
-const order = z.object({ expectedShipping: z.number().int().min(0).max(10000000), expectedDiscount: z.number().int().min(0).max(500000000), customer: z.object({ name: text(120).min(2), phone: text(30).regex(/^[+\d\s()-]{8,30}$/), additionalPhone: z.string().trim().max(30).refine(v => !v || (/^[+\d\s()-]+$/.test(v) && v.replace(/\D/g, "").length >= 8)).optional(), city: text(100), address: text(500).min(6), note: z.string().trim().max(1000) }), items: z.array(z.object({ productId: text(100), ml: z.number().int().positive(), qty: z.number().int().min(1).max(20), expectedPrice: z.number().int().min(0).max(10000000) })).min(1).max(50) }).strict();
+const order = z.object({ expectedShipping: z.number().int().min(0).max(10000000), expectedDiscount: z.number().int().min(0).max(500000000), customer: z.object({ name: text(120).min(2), phone: text(30).regex(/^[+\d\s()-]{8,30}$/), additionalPhone: z.string().trim().max(30).refine(v => !v || (/^[+\d\s()-]+$/.test(v) && v.replace(/\D/g, "").length >= 8)).optional(), email: z.preprocess(v => typeof v === 'string' && !v.trim() ? undefined : v, z.string().trim().toLowerCase().max(254).regex(EMAIL_PATTERN).optional()), city: text(100), address: text(500).min(6), note: z.string().trim().max(1000) }), items: z.array(z.object({ productId: text(100), ml: z.number().int().positive(), qty: z.number().int().min(1).max(20), expectedPrice: z.number().int().min(0).max(10000000) })).min(1).max(50) }).strict();
 const analyticsProfile = { profileToken:z.string().uuid().optional() };
 const analyticsEvent = z.discriminatedUnion('type', [
   z.object({ type: z.literal('page_view'), pagePath: text(180).regex(/^\/[a-z0-9/_-]*$/i), visitorId: z.string().uuid(), ...analyticsProfile }).strict(),
@@ -469,6 +471,42 @@ async function quote(db:D1Database, city:string, subtotal:number, quantity:numbe
   const shipping=rate.free_threshold!==null && subtotal-discount>=rate.free_threshold ? 0 : rate.amount;
   return {discount,shipping,total:subtotal-discount+shipping};
 }
+
+// ---- Order status emails -------------------------------------------------
+// Credentials live in a dedicated store_meta key that is never exposed through
+// the public storefront-config endpoint. Emails never block or fail a request.
+const mailKey = 'order_email_config_v1';
+const itemName = (raw: string) => { try { const parsed = JSON.parse(raw); return parsed.ar || parsed.en || raw; } catch { return raw; } };
+async function readMailConfig(db: D1Database): Promise<MailConfig | null> {
+  try {
+    const row = await db.prepare('SELECT value FROM store_meta WHERE key=?').bind(mailKey).first<{ value: string }>();
+    if (!row) return null;
+    return parseMailConfig(JSON.parse(row.value));
+  } catch { return null; }
+}
+async function auditAction(db: D1Database, action: string, targetId: string): Promise<void> {
+  try { await db.prepare('INSERT INTO audit_log(id,admin_id,action,target_id) VALUES(?,?,?,?)').bind(crypto.randomUUID(), 'system', action, targetId.slice(0, 500)).run(); } catch { /* logging must never break a response */ }
+}
+async function supportContact(db: D1Database): Promise<string | null> {
+  try {
+    const row = await db.prepare("SELECT value FROM store_meta WHERE key='storefront_settings_v1'").first<{ value: string }>();
+    const data = row ? JSON.parse(row.value)?.data as { whatsapp?: string } | undefined : undefined;
+    const phone = typeof data?.whatsapp === 'string' ? data.whatsapp.replace(/\D/g, '') : '';
+    return phone ? `https://wa.me/${phone}` : null;
+  } catch { return null; }
+}
+function queueEmailTask(c: Context<Env>, task: () => Promise<void>): void {
+  const run = task().catch(() => {});
+  try { c.executionCtx.waitUntil(run); } catch { void run; }
+}
+async function dispatchOrderEmail(db: D1Database, config: MailConfig, to: string, content: { subject: string; text: string }, orderId: string): Promise<void> {
+  try {
+    await sendMail(config, { to, ...content }, socketConnect);
+    await auditAction(db, 'order_email_sent', orderId);
+  } catch (error) {
+    await auditAction(db, 'order_email_failed', `${orderId}:${String(error).replace(/\s+/g, ' ').slice(0, 120)}`);
+  }
+}
 app.post('/api/quote', async c => {
   const input=z.object({city:text(100),items:z.array(z.object({productId:text(100),ml:z.number().int().positive(),qty:z.number().int().min(1).max(20)})).min(1).max(50)}).strict().safeParse(await jsonBody(c));
   if(!input.success) return c.json({error:'Invalid quote'},400);
@@ -513,11 +551,26 @@ app.post('/api/orders', async c => {
   const calculated=await quote(c.env.DB,customer.city,subtotal,rows.reduce((sum,item)=>sum+item.qty,0));
   if (!calculated || calculated.shipping!==data.data.expectedShipping || calculated.discount!==data.data.expectedDiscount) return c.json({error:'Shipping or discount changed'},409);
   try {
-    await c.env.DB.batch([c.env.DB.prepare('INSERT INTO checkout_amount_context(order_id,quantity) VALUES (?,?)').bind(id,rows.reduce((sum,item)=>sum+item.qty,0)), c.env.DB.prepare('INSERT INTO orders(id,customer_name,phone,city,address,note,subtotal,idempotency_key,request_hash,stock_reserved,shipping,discount,coupon_code,tracking_hash) VALUES (?,?,?,?,?,?,?,?,?,1,?,?,NULL,?)').bind(id,customer.name,customer.phone,customer.city,customer.address,customer.note,subtotal,key,requestHash,calculated.shipping,calculated.discount,await sha('track:'+key)), ...(customer.additionalPhone ? [c.env.DB.prepare('INSERT INTO order_contacts(order_id,additional_phone) VALUES (?,?)').bind(id,customer.additionalPhone)] : []), ...rows.map(x=>c.env.DB.prepare('INSERT INTO order_items VALUES (?,?,?,?,?,?,?)').bind(crypto.randomUUID(),id,x.id,x.name,x.ml,x.price,x.qty)), c.env.DB.prepare('DELETE FROM checkout_amount_context WHERE order_id=?').bind(id)]);
+    await c.env.DB.batch([c.env.DB.prepare('INSERT INTO checkout_amount_context(order_id,quantity) VALUES (?,?)').bind(id,rows.reduce((sum,item)=>sum+item.qty,0)), c.env.DB.prepare('INSERT INTO orders(id,customer_name,phone,customer_email,city,address,note,subtotal,idempotency_key,request_hash,stock_reserved,shipping,discount,coupon_code,tracking_hash) VALUES (?,?,?,?,?,?,?,?,?,?,1,?,?,NULL,?)').bind(id,customer.name,customer.phone,customer.email ?? null,customer.city,customer.address,customer.note,subtotal,key,requestHash,calculated.shipping,calculated.discount,await sha('track:'+key)), ...(customer.additionalPhone ? [c.env.DB.prepare('INSERT INTO order_contacts(order_id,additional_phone) VALUES (?,?)').bind(id,customer.additionalPhone)] : []), ...rows.map(x=>c.env.DB.prepare('INSERT INTO order_items VALUES (?,?,?,?,?,?,?)').bind(crypto.randomUUID(),id,x.id,x.name,x.ml,x.price,x.qty)), c.env.DB.prepare('DELETE FROM checkout_amount_context WHERE order_id=?').bind(id)]);
   } catch (error) {
     const existing = await c.env.DB.prepare('SELECT id,subtotal,shipping,discount,request_hash FROM orders WHERE idempotency_key=?').bind(key).first<{id:string,subtotal:number,shipping:number,discount:number,request_hash:string}>();
     if (!existing) { const message=String(error); if (message.includes('insufficient_stock')) return c.json({error:'Insufficient stock',code:'OUT_OF_STOCK'},409); if (message.includes('product_changed') || message.includes('discount_changed') || message.includes('shipping_changed')) return c.json({error:'Product price, shipping or discount changed'},409); throw error; }
     return existing.request_hash === requestHash ? c.json({id:existing.id,subtotal:existing.subtotal,shipping:existing.shipping,discount:existing.discount,total:existing.subtotal-existing.discount+existing.shipping,trackingToken:key},200) : c.json({error:'Idempotency key reused'},409);
+  }
+  // Order-received email: queued after the response so it can never delay or fail the order.
+  if (customer.email) {
+    const orderEmail: OrderEmailOrder = {
+      id, customerName: customer.name, phone: customer.phone, city: customer.city, address: customer.address,
+      subtotal, shipping: calculated.shipping, discount: calculated.discount,
+      items: rows.map(x => ({ name: itemName(x.name), ml: x.ml, qty: x.qty, price: x.price })),
+      trackingUrl: `${new URL(c.req.url).origin}/#/track/${key}`,
+    };
+    queueEmailTask(c, async () => {
+      const config = await readMailConfig(c.env.DB);
+      if (!config?.enabled) return;
+      const support = await supportContact(c.env.DB);
+      await dispatchOrderEmail(c.env.DB, config, customer.email, buildOrderReceivedEmail(orderEmail, support), id);
+    });
   }
   return c.json({id,subtotal,...calculated,trackingToken:key},201);
 });
@@ -526,8 +579,8 @@ app.get('/api/admin/orders', async c => {
   const status = c.req.query('status') || '', q = (c.req.query('q') || '').trim().slice(0,100);
   if (status && !['new','confirmed','shipped','completed','cancelled'].includes(status)) return c.json({error:'Invalid status'},400);
   const pattern = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
-  const filter = "WHERE NOT EXISTS (SELECT 1 FROM hidden_studio_orders h WHERE h.order_id=orders.id) AND (?='' OR status=?) AND (?='' OR id LIKE ? ESCAPE '\\' OR phone LIKE ? ESCAPE '\\' OR EXISTS (SELECT 1 FROM order_contacts WHERE order_id=orders.id AND additional_phone LIKE ? ESCAPE '\\'))";
-  const orders=(await c.env.DB.prepare(`SELECT orders.*, (SELECT additional_phone FROM order_contacts WHERE order_id=orders.id) AS additional_phone FROM orders ${filter} ORDER BY created_at DESC,id DESC LIMIT 21 OFFSET ?`).bind(status,status,q,pattern,pattern,pattern,(page-1)*20).all()).results;
+  const filter = "WHERE NOT EXISTS (SELECT 1 FROM hidden_studio_orders h WHERE h.order_id=orders.id) AND (?='' OR status=?) AND (?='' OR id LIKE ? ESCAPE '\\' OR phone LIKE ? ESCAPE '\\' OR customer_email LIKE ? ESCAPE '\\' OR EXISTS (SELECT 1 FROM order_contacts WHERE order_id=orders.id AND additional_phone LIKE ? ESCAPE '\\'))";
+  const orders=(await c.env.DB.prepare(`SELECT orders.*, (SELECT additional_phone FROM order_contacts WHERE order_id=orders.id) AS additional_phone FROM orders ${filter} ORDER BY created_at DESC,id DESC LIMIT 21 OFFSET ?`).bind(status,status,q,pattern,pattern,pattern,pattern,(page-1)*20).all()).results;
   const hasMore = orders.length > 20; if (hasMore) orders.pop();
   const ids=orders.map(o=>o.id); const items=ids.length ? (await c.env.DB.prepare(`SELECT * FROM order_items WHERE order_id IN (${ids.map(()=>'?').join(',')})`).bind(...ids).all()).results : [];
   return c.json({orders,items,page,hasMore});
@@ -550,7 +603,65 @@ app.patch('/api/admin/orders/:id', async c => {
     c.env.DB.prepare('INSERT INTO audit_log(id,admin_id,action,target_id) SELECT ?,?,?,? WHERE changes()>0').bind(crypto.randomUUID(),c.get('adminId'),`order_status:${data.data.status}`,c.req.param('id')),
   ]); } catch (error) { if (String(error).includes('cancelled_order_is_final')) return c.json({error:'Cancelled orders cannot be reopened'},409); throw error; }
   if (!r.meta.changes) return c.json({error:'Not found'},404);
+  // Status-update email: queued so the admin response stays instant.
+  queueEmailTask(c, async () => {
+    const order = await c.env.DB.prepare('SELECT id, customer_name, phone, city, address, customer_email, subtotal, shipping, discount FROM orders WHERE id=?').bind(c.req.param('id')).first<{ id: string; customer_name: string; phone: string; city: string; address: string; customer_email: string | null; subtotal: number; shipping: number; discount: number }>();
+    if (!order?.customer_email) return;
+    const config = await readMailConfig(c.env.DB);
+    if (!config?.enabled) return;
+    const items = await c.env.DB.prepare('SELECT name,size,unit_price,quantity FROM order_items WHERE order_id=?').bind(order.id).all<{ name: string; size: number; unit_price: number; quantity: number }>();
+    const orderEmail: OrderEmailOrder = {
+      id: order.id, customerName: order.customer_name, phone: order.phone, city: order.city, address: order.address,
+      subtotal: order.subtotal, shipping: order.shipping, discount: order.discount,
+      items: items.results.map(row => ({ name: itemName(row.name), ml: row.size, qty: row.quantity, price: row.unit_price })),
+    };
+    const support = await supportContact(c.env.DB);
+    await dispatchOrderEmail(c.env.DB, config, order.customer_email, buildOrderStatusEmail(orderEmail, data.data.status, support), order.id);
+  });
   return c.json({ok:true});
+});
+// ---- Studio email (SMTP) settings: owner-managed, never publicly readable ----
+const mailConfigInput = z.object({
+  enabled: z.boolean(),
+  host: z.string().trim().max(200).toLowerCase().regex(/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/),
+  port: z.number().int().min(1).max(65535),
+  user: z.string().trim().max(254).toLowerCase().regex(EMAIL_PATTERN),
+  pass: z.string().max(200),
+  from: z.string().trim().max(254).toLowerCase().regex(EMAIL_PATTERN),
+  fromName: z.string().trim().max(60),
+}).strict();
+app.get('/api/admin/order-email', async c => c.json(maskMailConfig(await readMailConfig(c.env.DB))));
+app.put('/api/admin/order-email', async c => {
+  const input = mailConfigInput.safeParse(await jsonBody(c));
+  if (!input.success) return c.json({ error: 'Invalid email settings' }, 400);
+  const data = input.data;
+  let pass = data.pass;
+  if (!pass) {
+    // An empty password keeps the stored one so other fields can be edited freely.
+    const existing = await readMailConfig(c.env.DB);
+    if (!existing?.pass) return c.json({ error: 'SMTP password required' }, 400);
+    pass = existing.pass;
+  }
+  const config: MailConfig = { enabled: data.enabled, host: data.host, port: data.port, user: data.user, pass, from: data.from, fromName: data.fromName.replace(/[\u0000-\u001f\u007f]/g, ' ').trim() || 'VLOR' };
+  await c.env.DB.batch([
+    c.env.DB.prepare('INSERT INTO store_meta(key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').bind(mailKey, JSON.stringify(config)),
+    c.env.DB.prepare('INSERT INTO audit_log(id,admin_id,action,target_id) VALUES(?,?,?,?)').bind(crypto.randomUUID(), c.get('adminId'), 'order_email_config_updated', data.host),
+  ]);
+  return c.json({ ok: true, ...maskMailConfig(config) });
+});
+app.post('/api/admin/order-email/test', async c => {
+  const input = z.object({ to: z.string().trim().max(254).regex(EMAIL_PATTERN) }).strict().safeParse(await jsonBody(c));
+  if (!input.success) return c.json({ error: 'Invalid email address' }, 400);
+  const config = await readMailConfig(c.env.DB);
+  if (!config) return c.json({ error: 'Save the email settings first' }, 400);
+  try {
+    await sendMail(config, { to: input.data.to, subject: 'رسالة تجريبية من VLOR 🌿', text: 'دي رسالة تجريبية للتأكد إن إعدادات إيميل الطلبات شغالة.\nتحديثات حالة الطلبات هتوصلك على البريد ده.\n\nVLOR 🌿' }, socketConnect);
+  } catch (error) {
+    await auditAction(c.env.DB, 'order_email_test_failed', String(error).replace(/\s+/g, ' ').slice(0, 120));
+    return c.json({ error: 'SMTP test failed' }, 502);
+  }
+  await auditAction(c.env.DB, 'order_email_test_sent', input.data.to);
+  return c.json({ ok: true });
 });
 const imageKey = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const maxImageBytes = 1_000_000;

@@ -17,7 +17,9 @@ assert.equal(mod.exports.orderConfirmed('new',0),false);assert.equal(mod.exports
 const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', token='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 assert.equal(mod.exports.loadProfile(),null);
 const profile={details:{name:'Test',phone:'01012345678',additionalPhone:'',city:'Cairo',address:'My Address'},orders:[{id,token}]};
-assert.equal(mod.exports.saveProfile(profile),true);assert.deepEqual(mod.exports.loadProfile(),profile);
+assert.equal(mod.exports.saveProfile(profile),true);
+// Profiles saved before the optional email field existed stay valid and gain an empty email.
+assert.deepEqual(mod.exports.loadProfile(),{...profile,details:{...profile.details,email:''}});
 let r;await act(async()=>{r=create(React.createElement(mod.exports.ProfilePage))});
 let json=JSON.stringify(r.toJSON());assert.ok(json.includes('بانتظار التأكيد'));assert.ok(!json.includes('تم تأكيد طلبك'));assert.equal(requests[0].body.token,token);assert.equal(r.root.findByType('a').props.href,`#/track/${token}`);
 tracked='confirmed';await act(async()=>r.root.findAllByType('button').find(b=>b.children.includes('تحديث')).props.onClick());json=JSON.stringify(r.toJSON());assert.ok(json.includes('تم تأكيد طلبك، وسيتم التواصل معك قريبًا.'));

@@ -68,9 +68,18 @@ export interface OrderCustomer {
   name: string;
   phone: string;
   additionalPhone?: string;
+  /** Optional Gmail/email — the customer receives order status updates there. */
+  email?: string;
   city: string;
   address: string;
   note?: string;
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+export function isValidEmail(value: string): boolean {
+  const trimmed = value.trim();
+  return trimmed.length <= 254 && EMAIL_PATTERN.test(trimmed);
 }
 
 /**
@@ -110,6 +119,7 @@ export function cartMessage(
           `الاسم: ${customer.name}`,
           `الهاتف: ${customer.phone}`,
           customer.additionalPhone?.trim() ? `رقم إضافي: ${customer.additionalPhone.trim()}` : "",
+          customer.email?.trim() ? `الإيميل: ${customer.email.trim()}` : "",
           `المحافظة: ${customer.city}`,
           `العنوان: ${customer.address}`,
           customer.note ? `ملاحظات: ${customer.note}` : "",
@@ -142,6 +152,7 @@ export function cartMessage(
         `Name: ${customer.name}`,
         `Phone: ${customer.phone}`,
         customer.additionalPhone?.trim() ? `Additional phone: ${customer.additionalPhone.trim()}` : "",
+        customer.email?.trim() ? `Email: ${customer.email.trim()}` : "",
         `City: ${customer.city}`,
         `Address: ${customer.address}`,
         customer.note ? `Notes: ${customer.note}` : "",
