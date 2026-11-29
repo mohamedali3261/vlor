@@ -41,6 +41,13 @@ for (const part of [
 // neutral here, otherwise scaled photos render past their slots and overlap.
 assert.match(css, /\.rl-section \{[^}]*--product-image-scale: 1;/, 'runway neutralises the studio image scale');
 assert.match(css, /\.rl-card \{[^}]*overflow: hidden/, 'rail cards clip their photos');
+// Rail photos are fully visible, never cropped: the photo box is anchored with
+// absolute insets (no chained percentages) and the image always contains.
+assert.match(css, /\.rl-card \{[^}]*height: calc\(100% \/ 3\)/, 'cards have a CSS-guaranteed slot height');
+assert.match(css, /\.rl-shot \{[^}]*position: relative/, 'shot anchors the photo box');
+assert.match(css, /\.rl-shot \.loading-image \{[^}]*position: absolute;[^}]*inset:/, 'photo box is sized by absolute insets');
+assert.match(css, /\.rl-shot img \{[^}]*width: 100%;[^}]*height: 100%;[^}]*object-fit: contain/, 'image always contains, fully visible');
+assert.doesNotMatch(css, /\.rl-shot img \{[^}]*width: auto/, 'no natural-size image fallback in rail cards');
 // Touch ergonomics: horizontal card drags on phones, vertical on the desktop rail, page scroll preserved.
 assert.match(css, /\.rl-rail \{[\s\S]*?touch-action: pan-y pinch-zoom/);
 assert.match(css, /@media \(min-width: 821px\)\s*\{\s*\.rl-rail \{\s*touch-action: pan-x pinch-zoom/);

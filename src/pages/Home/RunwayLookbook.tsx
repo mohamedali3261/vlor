@@ -126,7 +126,7 @@ export function RunwayLookbook() {
       el.style.height = `${s.base.toFixed(1)}px`;
     }
 
-    s.cardS = s.side ? 160 : rail.clientHeight / 3;
+    s.cardS = s.side ? 160 : Math.max(80, rail.clientHeight / 3);
     for (let i = 0; i < cardRefs.current.length; i++) {
       const card = cardRefs.current[i];
       if (!card) continue;
