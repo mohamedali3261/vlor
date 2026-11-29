@@ -36,6 +36,9 @@
 
 .rl-section {
   transition: --rl-accent 600ms ease;
+  /* The runway sizes every photo into precise slots; the studio image scale
+     would render photos past their slots and overlap the neighbours. */
+  --product-image-scale: 1;
 }
 
 html[lang="ar"] .rl-section {
@@ -533,6 +536,8 @@ html[lang="ar"] .rl-wide-i18n {
   padding: calc(16 * var(--rl-u)) calc(22 * var(--rl-u)) calc(16 * var(--rl-u));
   will-change: transform;
   background: var(--color-surface-2);
+  /* Contain every photo, whatever its natural size. */
+  overflow: hidden;
 }
 
 .rl-card.is-alt {

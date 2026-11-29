@@ -357,20 +357,20 @@ export function ProductForm({
               {inventoryError && <p role="alert" className="mb-2 text-xs text-rose-700">{lang === "ar" ? "تعذر تحميل المخزون؛ أعد المحاولة قبل الحفظ." : "Could not load stock; retry before saving."} <button type="button" className="font-bold underline" onClick={() => setInventoryAttempt((value) => value + 1)}>{lang === "ar" ? "إعادة المحاولة" : "Retry"}</button></p>}
               <fieldset disabled={inventoryLoading || inventoryError} className="space-y-2 disabled:opacity-60">
                 {draft.sizes.map((size, index) => (
-                  <div key={index} className="flex flex-wrap items-center gap-2 rounded-xl border border-ink/10 bg-surface/40 p-2">
+                  <div key={index} className="grid grid-cols-2 gap-2 rounded-xl border border-ink/10 bg-surface/40 p-2 sm:grid-cols-[auto_1fr_auto_auto] sm:items-center sm:flex-wrap sm:gap-2">
                     <div className="flex items-center gap-1.5">
-                      <input type="number" min={1} value={size.ml} onChange={(event) => setSize(index, "ml", Number(event.target.value))} className="field h-10 w-20 text-center" aria-label={lang === "ar" ? "الحجم بالملليلتر" : "Size in ml"} />
+                      <input type="number" min={1} value={size.ml} onChange={(event) => setSize(index, "ml", Number(event.target.value))} className="field h-10 w-full text-center sm:w-20" aria-label={lang === "ar" ? "الحجم بالملليلتر" : "Size in ml"} />
                       <span className="text-[10px] font-bold text-mist">{lang === "ar" ? "مل" : "ml"}</span>
                     </div>
-                    <div className="flex flex-1 items-center gap-1.5">
-                      <input type="number" min={0} value={size.price} onChange={(event) => setSize(index, "price", Number(event.target.value))} className="field h-10 flex-1 text-center" aria-label={lang === "ar" ? "السعر" : "Price"} />
+                    <div className="flex items-center gap-1.5">
+                      <input type="number" min={0} value={size.price} onChange={(event) => setSize(index, "price", Number(event.target.value))} className="field h-10 w-full min-w-0 flex-1 text-center" aria-label={lang === "ar" ? "السعر" : "Price"} />
                       <span className="text-[10px] font-bold text-mist">{lang === "ar" ? "ج.م" : "EGP"}</span>
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="hidden text-[9px] font-bold uppercase tracking-widest text-mist sm:inline">{lang === "ar" ? "المخزون" : "Qty"}</span>
-                      <input type="number" min={0} max={1000000} value={draft.stocks[index] ?? 0} onChange={(event) => setStock(index, Number(event.target.value))} className="field h-10 w-[92px] text-center font-bold" aria-label={lang === "ar" ? "المخزون" : "Stock"} placeholder="0" />
+                    <div className="flex flex-col items-stretch gap-1 sm:flex-row sm:items-center sm:gap-1.5">
+                      <span className="text-[9px] font-bold uppercase tracking-widest text-mist sm:hidden">{lang === "ar" ? "المخزون" : "Qty"}</span>
+                      <input type="number" min={0} max={1000000} value={draft.stocks[index] ?? 0} onChange={(event) => setStock(index, Number(event.target.value))} className="field h-10 w-full text-center font-bold sm:w-[92px]" aria-label={lang === "ar" ? "المخزون" : "Stock"} placeholder="0" />
                     </div>
-                    <button type="button" onClick={() => { update("sizes", draft.sizes.filter((_, i) => i !== index)); update("stocks", draft.stocks.filter((_, i) => i !== index)); }} className="grid h-9 w-9 place-items-center rounded-full border border-ink/10 text-mist hover:text-rose-500" aria-label={lang === "ar" ? "حذف الحجم" : "Remove size"}>
+                    <button type="button" onClick={() => { update("sizes", draft.sizes.filter((_, i) => i !== index)); update("stocks", draft.stocks.filter((_, i) => i !== index)); }} className="grid h-10 w-10 place-items-center self-center justify-self-end rounded-full border border-ink/10 text-mist hover:text-rose-500 sm:h-9 sm:w-9 sm:justify-self-auto" aria-label={lang === "ar" ? "حذف الحجم" : "Remove size"}>
                       <Trash className="h-3.5 w-3.5" />
                     </button>
                   </div>
@@ -460,8 +460,8 @@ export function ProductForm({
 
           {error && <p className="mt-4 rounded-xl bg-rose-100 px-3 py-2 text-[11px] font-semibold text-rose-700">{error}</p>}
 
-          <div className="sticky bottom-0 mt-6 flex gap-2 border-t border-ink/10 bg-bone py-4">
-            <Button type="button" variant="outline" onClick={onClose}>{t("admin.cancel")}</Button>
+          <div className="studio-product-form__actions sticky bottom-0 mt-6 flex flex-wrap gap-2 border-t border-ink/10 bg-bone py-4">
+            <Button type="button" variant="outline" onClick={onClose} className="min-w-[96px]">{t("admin.cancel")}</Button>
             <Button type="submit" variant="acid" full disabled={uploading || inventoryLoading || inventoryError} icon={<Check className="h-4 w-4" />} iconPosition="start">
               {initial ? t("admin.update") : t("admin.create")}
             </Button>

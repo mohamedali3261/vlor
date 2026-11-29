@@ -77,13 +77,15 @@ export function ProductImagesEditor({ images, onChange, uploading, setUploading 
           <input id="product-extra-upload" className="product-images-editor__file mt-2 block w-full text-xs" type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={(e) => { const files = Array.from(e.currentTarget.files ?? []); e.currentTarget.value = ""; void upload(files, false); }} />
           <div className="mt-2 flex items-start gap-2"><textarea value={extraUrls} onChange={(e) => setExtraUrls(e.target.value)} rows={2} className="field min-w-0 flex-1" dir="ltr" placeholder={ar ? "أو روابط إضافية، كل رابط في سطر" : "Or additional image URLs, one per line"} aria-label={ar ? "روابط الصور الإضافية" : "Additional image URLs"} /><button type="button" onClick={() => addLinks(false)} className="rounded-lg border border-ink/20 px-3 py-2 text-xs font-bold">{ar ? "إضافة" : "Add"}</button></div>
         </div>
-        {images.length > 0 && <div className="space-y-2">{images.map((src, index) => <div key={`${src}-${index}`} className="flex items-center gap-3 rounded-xl border border-ink/10 bg-bone/60 p-2">
+        {images.length > 0 && <div className="space-y-2">{images.map((src, index) => <div key={`${src}-${index}`} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-ink/10 bg-bone/60 p-2">
           <SmartImage src={src} alt={ar ? `صورة المنتج ${index + 1}` : `Product image ${index + 1}`} className="studio-image-thumb h-16 w-16 shrink-0 rounded-lg" />
-          <div className="min-w-0 flex-1"><p className="text-xs font-bold">{index === 0 ? (ar ? "الصورة الأساسية" : "Main image") : (ar ? `صورة إضافية ${index}` : `Extra image ${index}`)}</p><p className="mt-1 truncate text-[10px] text-mist" dir="ltr">{src}</p>
+          <div className="min-w-40 flex-1"><p className="text-xs font-bold">{index === 0 ? (ar ? "الصورة الأساسية" : "Main image") : (ar ? `صورة إضافية ${index}` : `Extra image ${index}`)}</p><p className="mt-1 truncate text-[10px] text-mist" dir="ltr">{src}</p>
             {sizesByUrl[src] && <ImageSizeComparison sizes={sizesByUrl[src]} lang={lang} />}
           </div>
-          {index > 0 && <button type="button" onClick={() => commit(promoteProductImage(current.current, index))} className="text-xs font-bold underline" aria-label={ar ? `جعل الصورة ${index + 1} أساسية` : `Make image ${index + 1} primary`}>{ar ? "أساسية" : "Set main"}</button>}
-          <button type="button" onClick={() => commit(removeProductImage(current.current, index))} className="text-xs font-bold text-rose-700 underline" aria-label={ar ? `حذف الصورة ${index + 1}` : `Remove image ${index + 1}`}>{ar ? "حذف" : "Remove"}</button>
+          <div className="flex items-center gap-3 sm:ms-auto">
+            {index > 0 && <button type="button" onClick={() => commit(promoteProductImage(current.current, index))} className="rounded-lg px-2 py-1.5 text-xs font-bold underline" aria-label={ar ? `جعل الصورة ${index + 1} أساسية` : `Make image ${index + 1} primary`}>{ar ? "أساسية" : "Set main"}</button>}
+            <button type="button" onClick={() => commit(removeProductImage(current.current, index))} className="rounded-lg px-2 py-1.5 text-xs font-bold text-rose-700 underline" aria-label={ar ? `حذف الصورة ${index + 1}` : `Remove image ${index + 1}`}>{ar ? "حذف" : "Remove"}</button>
+          </div>
         </div>)}</div>}
       </fieldset>
       {uploading && <p role="status" className="mt-3 text-xs text-mist">{ar ? "جاري ضغط الصور ورفعها…" : "Optimising and uploading images…"}</p>}
