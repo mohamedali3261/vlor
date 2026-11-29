@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Select } from '@/components/ui/Select';
 import { useLang } from '@/i18n/LanguageContext';
 
-type Order = { id:string; customer_name:string; phone:string; additional_phone?:string | null; city:string; address:string; note:string; subtotal:number; shipping:number; discount:number; status:string; created_at:string };
+type Order = { id:string; customer_name:string; phone:string; additional_phone?:string | null; customer_email?:string | null; city:string; address:string; note:string; subtotal:number; shipping:number; discount:number; status:string; created_at:string };
 type Item = { id:string; order_id:string; name:string; size:number; unit_price:number; quantity:number };
 const statuses=['new','confirmed','shipped','completed','cancelled'] as const;
 const statusText = (status: string, ar: boolean) => {
@@ -128,7 +128,7 @@ export function Orders({ canHide = false }: { canHide?: boolean }) {
       {notice && <p role="status" className="rounded-xl bg-amber-100 px-4 py-2 text-sm font-medium text-amber-800">{notice}</p>}
 
       <div className="flex flex-wrap gap-2 rounded-2xl border border-ink/10 bg-surface p-3">
-        <input aria-label={ar?'بحث برقم الطلب أو الهاتف':'Search by order ID or phone'} className="field h-10 max-w-xs flex-1 text-sm" placeholder={ar?'رقم الطلب أو الهاتف':'Order ID or phone'} value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/>
+        <input aria-label={ar?'بحث برقم الطلب أو الهاتف أو الإيميل':'Search by order ID, phone or email'} className="field h-10 max-w-xs flex-1 text-sm" placeholder={ar?'رقم الطلب أو الهاتف أو الإيميل':'Order ID, phone or email'} value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/>
         <Select
           ariaLabel={ar ? 'تصفية حسب الحالة' : 'Filter by status'}
           className="w-full max-w-[180px]"
@@ -156,6 +156,7 @@ export function Orders({ canHide = false }: { canHide?: boolean }) {
                   <span className="text-xs text-mist">·</span>
                   <a href={`tel:${o.phone}`} className="text-sm font-medium text-plum underline" dir="ltr">{o.phone}</a>
                   {o.additional_phone && <span className="text-xs text-mist">{ar ? 'رقم إضافي:' : 'Additional phone:'} <a href={`tel:${o.additional_phone}`} className="font-medium text-plum underline" dir="ltr">{o.additional_phone}</a></span>}
+                  {o.customer_email && <span className="text-xs text-mist">{ar ? 'الإيميل:' : 'Email:'} <a href={`mailto:${o.customer_email}`} className="font-medium text-plum underline" dir="ltr">{o.customer_email}</a></span>}
                   <StatusBadge status={o.status} ar={ar} />
                 </div>
                 <span className="text-[11px] text-mist">{new Date(o.created_at).toLocaleString(ar?'ar-EG-u-nu-latn':'en-GB')} · {o.id.slice(0,8)}</span>

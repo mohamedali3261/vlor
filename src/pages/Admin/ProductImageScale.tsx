@@ -35,7 +35,7 @@ export function ProductImageScale({ products, theme, onChange }: {
   return (
     <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
       <div className="space-y-4">
-        <p className="text-xs leading-relaxed text-mist">{ar ? "اضبط كل قسم بشكل مستقل. يشمل إعداد الرئيسية سلايدر المنتجات والكروت فيها. احفظ التعديلات لتظهر للزوار." : "Adjust each section independently. The homepage setting covers its product carousel and cards. Save changes to show them to visitors."}</p>
+        <p className="text-xs leading-relaxed text-mist">{ar ? "اضبط كل قسم بشكل مستقل. يشمل إعداد الرئيسية سلايدر المنتجات والكروت فيها، وإعداد كروت قائمة المنتجات يسري على كل كروت المنتجات في الموقع — في الموبايل وعلى الكمبيوتر. احفظ التعديلات لتظهر للزوار." : "Adjust each section independently. The homepage setting covers its product carousel and cards. The shop card images setting applies to every product card on the site — on mobile and desktop. Save changes to show them to visitors."}</p>
         {products.length > 0 && <label className="block text-xs font-bold">
           {ar ? "اختر منتجاً للمعاينة" : "Choose a product to preview"}
           <select className="field mt-2" value={product?.id ?? ""} onChange={(event) => setSelected(event.target.value)}>

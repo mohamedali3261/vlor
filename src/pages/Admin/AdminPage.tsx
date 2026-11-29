@@ -11,6 +11,7 @@ import { UnifyProductImages } from "@/pages/Admin/UnifyProductImages";
 import { ProductTable } from "@/pages/Admin/ProductTable";
 import { ContentEditor } from "@/pages/Admin/ContentEditor";
 import { StoreSettingsForm } from "@/pages/Admin/StoreSettingsForm";
+import { OrderEmailSettings } from "@/pages/Admin/OrderEmailSettings";
 import { Button } from "@/components/ui/Button";
 import { Download, Plus, Refresh, Upload } from "@/components/ui/icons";
 import { useStore } from "@/context/StoreContext";
@@ -240,7 +241,7 @@ export function AdminPage() {
                 <h2 className="text-[13px] font-bold">{t("admin.tab.settings")}</h2>
                 <p className="text-[10px] text-mist">{lang === "ar" ? "بيانات التواصل والشحن المستخدمة في كل الصفحات." : "Contact and shipping details used across every page."}</p>
               </div>
-              {configStatus === "ready" ? <StoreSettingsForm settings={settings} onSave={saveSettings} /> : <ConfigLoading status={configStatus} retry={reloadConfig} ar={lang === "ar"} />}
+              {configStatus === "ready" ? <><StoreSettingsForm settings={settings} onSave={saveSettings} /><OrderEmailSettings /></> : <ConfigLoading status={configStatus} retry={reloadConfig} ar={lang === "ar"} />}
             </>
           )}        </div>
       </div>

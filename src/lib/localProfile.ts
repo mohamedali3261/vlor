@@ -1,10 +1,10 @@
 /** Delivery details and tracking links stay local; named analytics require explicit setup. */
-export type ProfileDetails = { name:string; phone:string; additionalPhone:string; city:string; address:string };
+export type ProfileDetails = { name:string; phone:string; additionalPhone:string; email:string; city:string; address:string };
 export type LocalOrder = { id:string; token:string };
 export type LocalProfile = { details:ProfileDetails; orders:LocalOrder[]; displayName?:string; analyticsToken?:string };
 const KEY = 'vlor.local-profile.v1';
 const idPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-export const emptyDetails = ():ProfileDetails => ({name:'',phone:'',additionalPhone:'',city:'',address:''});
+export const emptyDetails = ():ProfileDetails => ({name:'',phone:'',additionalPhone:'',email:'',city:'',address:''});
 
 export function loadProfile(): LocalProfile | null {
   try {
@@ -12,7 +12,10 @@ export function loadProfile(): LocalProfile | null {
     const data=JSON.parse(raw); if (!data || typeof data !== 'object' || !data.details || typeof data.details !== 'object') return null;
     const details=emptyDetails();
     for (const key of Object.keys(details) as (keyof ProfileDetails)[]) {
-      const value=data.details[key]; if (typeof value !== 'string' || value.length > 500) return null;
+      const value=data.details[key];
+      // Profiles saved before the email field existed stay valid with an empty email.
+      if (key === 'email' && (value === undefined || value === null)) continue;
+      if (typeof value !== 'string' || value.length > 500) return null;
       details[key]=value;
     }
     const orders:LocalOrder[]=Array.isArray(data.orders) ? data.orders.filter((o:LocalOrder)=>o && typeof o.id==='string' && idPattern.test(o.id) && typeof o.token==='string' && idPattern.test(o.token)).slice(0,20) : [];
