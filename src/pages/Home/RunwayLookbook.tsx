@@ -4,10 +4,12 @@ import { Logo } from "@/components/ui/Primitives";
 import { useCart } from "@/context/CartContext";
 import { useStore } from "@/context/StoreContext";
 import { useToast } from "@/context/ToastContext";
+import { useContent } from "@/hooks/useContent";
 import { useLang } from "@/i18n/LanguageContext";
 import { formatPrice } from "@/lib/format";
 import { Link } from "@/lib/router";
-import { runwayWheel } from "@/lib/runwayScroll";
+import { runwayFlick, runwayWheel } from "@/lib/runwayScroll";
+import { productAccent } from "@/lib/theme";
 import { emitBagPulse } from "@/motion";
 import type { Product } from "@/types";
 import { cn } from "@/utils/cn";
@@ -17,6 +19,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
@@ -45,6 +48,7 @@ export function RunwayLookbook() {
   const { lang, l, t, x, dir } = useLang();
   const { products, manualProductOrder, wishlist, toggleWishlist, isWished } = useStore();
   const { count: cartCount, add, open: openCart } = useCart();
+  const { c } = useContent();
   const { push } = useToast();
 
   // Each displayed scent has one synchronized runway and rail position.
@@ -68,6 +72,8 @@ export function RunwayLookbook() {
   const decoded = true;
   const [activeIdx, setActiveIdx] = useState(0);
   const activeIdxRef = useRef(0);
+  const progressRef = useRef<HTMLSpanElement>(null);
+  const [hasDragged, setHasDragged] = useState(false);
 
   // Single float `p` & animation refs (never trigger React renders per frame)
   const animRef = useRef({
@@ -89,6 +95,10 @@ export function RunwayLookbook() {
     sx: 0,
     st: 0,
     moved: 0,
+    lt: 0,
+    lc: 0,
+    lv: 0,
+    suppress: false,
     wheelTimer: 0,
     inView: true,
     calm: false,
@@ -185,6 +195,12 @@ export function RunwayLookbook() {
           ? `translate3d(${pos.toFixed(1)}px,0,0)`
           : `translate3d(0,${pos.toFixed(1)}px,0)`;
       }
+    }
+
+    // Drag progress bar — written per frame straight to the element.
+    if (progressRef.current) {
+      const ratio = N > 1 ? clamp(s.p / (N - 1), 0, 1) : 1;
+      progressRef.current.style.setProperty("--rl-progress", ratio.toFixed(4));
     }
 
     const nextIdx = Math.round(clamp(s.p, 0, N - 1));
@@ -339,7 +355,11 @@ export function RunwayLookbook() {
     s.sx = e.clientX;
     s.st = s.target;
     s.moved = 0;
+    s.lt = performance.now();
+    s.lc = e.clientX;
+    s.lv = 0;
     e.currentTarget.setPointerCapture(e.pointerId);
+    e.currentTarget.classList.add("is-dragging");
     ringRef.current?.classList.add("is-drag");
   };
 
@@ -351,6 +371,12 @@ export function RunwayLookbook() {
     if (!s.down || s.pointerId !== e.pointerId) return;
     const dx = e.clientX - s.sx;
     s.moved = Math.max(s.moved, Math.abs(dx));
+    // Smoothed drag velocity along the collection, for release flicks.
+    const now = performance.now();
+    const dt = Math.max(1, now - s.lt);
+    s.lv = s.lv * 0.6 + ((e.clientX - s.lc) / dt) * 0.4;
+    s.lc = e.clientX;
+    s.lt = now;
     const pull = Math.max(150, s.W * 0.2);
     s.target = clamp(s.st + dx / pull, 0, lookProducts.length - 1);
   };
@@ -359,6 +385,7 @@ export function RunwayLookbook() {
     const s = animRef.current;
     if (!s.down || s.pointerId !== e.pointerId) return;
     s.down = false;
+    e.currentTarget.classList.remove("is-dragging");
     ringRef.current?.classList.remove("is-drag");
 
     if (s.moved < 6) {
@@ -369,7 +396,8 @@ export function RunwayLookbook() {
         s.target = clamp(Number(hit.dataset.i), 0, lookProducts.length - 1);
       }
     } else {
-      s.target = Math.round(s.target);
+      s.target = runwayFlick(s.target, lookProducts.length - 1, s.lv, s.moved);
+      setHasDragged(true);
     }
   };
 
@@ -397,6 +425,7 @@ export function RunwayLookbook() {
   if (lookProducts.length === 0) return null;
 
   const activeProduct = lookProducts[activeIdx] ?? lookProducts[0];
+  const accent = productAccent(activeProduct?.accent, c.theme.accent);
 
   return (
     <section
@@ -404,6 +433,7 @@ export function RunwayLookbook() {
       id="runway-lookbook"
       className="rl-section scroll-mt-[72px]"
       aria-label={x("Runway Depth Lookbook", "منصّة العرض العميق لعطور ڨلور")}
+      style={{ "--rl-accent": accent } as CSSProperties}
     >
       {/* Editorial Runway Header */}
       <div className="rl-header" dir="ltr">
@@ -513,6 +543,16 @@ export function RunwayLookbook() {
             </p>
           </div>
 
+          <div className="rl-counter" dir="ltr" aria-hidden="true">
+            {String(activeIdx + 1).padStart(2, "0")} / {String(lookProducts.length).padStart(2, "0")}
+          </div>
+
+          <div className={cn("rl-hint rl-hint--stage", hasDragged && "is-gone")} aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></svg>
+            <span>{x("Drag to explore", "اسحب لاستكشاف العطور")}</span>
+            <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg>
+          </div>
+
           <div className="rl-tag" dir={dir}>
             {activeProduct && (
               <div className="rl-active-scent">
@@ -572,7 +612,11 @@ export function RunwayLookbook() {
             s.sx = animRef.current.side ? e.clientX : e.clientY;
             s.st = s.target;
             s.moved = 0;
+            s.lv = 0;
+            s.lc = s.sx;
+            s.lt = performance.now();
             e.currentTarget.setPointerCapture(e.pointerId);
+            e.currentTarget.classList.add("is-dragging");
           }}
           onPointerMove={(e) => {
             const s = animRef.current;
@@ -580,22 +624,50 @@ export function RunwayLookbook() {
             const cur = s.side ? e.clientX : e.clientY;
             const delta = s.sx - cur;
             s.moved = Math.max(s.moved, Math.abs(delta));
+            const now = performance.now();
+            const dt = Math.max(1, now - s.lt);
+            s.lv = s.lv * 0.6 + ((s.lc - cur) / dt) * 0.4;
+            s.lc = cur;
+            s.lt = now;
             s.target = clamp(s.st + delta / Math.max(120, s.cardS), 0, lookProducts.length - 1);
           }}
           onPointerUp={(e) => {
             const s = animRef.current;
             if (!s.down || s.pointerId !== e.pointerId) return;
             s.down = false;
-            if (s.moved >= 6) s.target = Math.round(s.target);
+            e.currentTarget.classList.remove("is-dragging");
+            if (s.moved >= 6) {
+              s.target = runwayFlick(s.target, lookProducts.length - 1, s.lv, s.moved);
+              // The gesture was a drag, not a tap: swallow the click on any link under the pointer.
+              s.suppress = true;
+              setHasDragged(true);
+            }
           }}
           onPointerCancel={(e) => {
             const s = animRef.current;
-            if (s.pointerId === e.pointerId) {
-              s.down = false;
-              s.target = Math.round(s.target);
-            }
+            if (s.pointerId !== e.pointerId) return;
+            s.down = false;
+            e.currentTarget.classList.remove("is-dragging");
+            if (s.moved >= 6) s.target = runwayFlick(s.target, lookProducts.length - 1, s.lv, s.moved);
+          }}
+          onClickCapture={(e) => {
+            const s = animRef.current;
+            if (!s.suppress) return;
+            s.suppress = false;
+            e.preventDefault();
+            e.stopPropagation();
           }}
         >
+          <span className="rl-progress" aria-hidden="true">
+            <span ref={progressRef} className="rl-progress-fill" />
+          </span>
+
+          <div className={cn("rl-hint rl-hint--rail", hasDragged && "is-gone")} aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></svg>
+            <span>{x("Drag", "اسحب")}</span>
+            <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg>
+          </div>
+
           {railItems.map((entry, idx) => {
             const wished = isWished(entry.product.id);
             return (
