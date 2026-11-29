@@ -8,14 +8,14 @@ new Function('require', 'module', 'exports', buildResult.outputFiles[0].text)(cr
 const { renderStudioSettingsAndImages, mergeContent } = module.exports;
 const html = renderStudioSettingsAndImages(125);
 assert.match(html, /<img src="https:\/\/example.com\/scent.png"/); assert.match(html, /transform:scale\(1\.25\)/);
-assert.match(html, /type="range"[^>]+min="50"[^>]+max="150"/);
+assert.match(html, /type="range"[^>]+min="50"[^>]+max="200"/);
 assert.match(html, /احفظ التعديلات لتظهر للزوار/);
 assert.match(html, /رابط فيسبوك/); assert.match(html, /رابط يوتيوب/);
 assert.doesNotMatch(html, />Email<|>Hours \(English\)<|>المواعيد \(عربي\)</);
 assert.match(renderStudioSettingsAndImages(100, false), /لا توجد صورة متاحة/);
 assert.equal(mergeContent(null).theme.productImageScale, 100);
 assert.equal(mergeContent({theme:{productImageScale:125}}).theme.productImageScale, 125);
-assert.equal(mergeContent({theme:{productImageScale:1000}}).theme.productImageScale, 150);
+assert.equal(mergeContent({theme:{productImageScale:1000}}).theme.productImageScale, 200);
 assert.equal(mergeContent({theme:{productImageScale:2}}).theme.productImageScale, 50);
 assert.equal(mergeContent({theme:{productImageScale:null}}).theme.productImageScale, 100);
 assert.equal(mergeContent({theme:{productImageScale:'oops'}}).theme.productImageScale, 100);
