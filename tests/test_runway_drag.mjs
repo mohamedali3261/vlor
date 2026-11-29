@@ -37,6 +37,10 @@ for (const part of [
   '.rl-counter', '.rl-hint', '.rl-hint.is-gone', '.rl-hint--stage', '.rl-hint--rail',
   '.rl-progress-fill', 'cursor: grab', 'cursor: grabbing', '.is-dragging',
 ]) assert.ok(css.includes(part), `runway styles include ${part}`);
+// The runway sizes every photo into precise slots: the studio image scale must stay
+// neutral here, otherwise scaled photos render past their slots and overlap.
+assert.match(css, /\.rl-section \{[^}]*--product-image-scale: 1;/, 'runway neutralises the studio image scale');
+assert.match(css, /\.rl-card \{[^}]*overflow: hidden/, 'rail cards clip their photos');
 // Touch ergonomics: horizontal card drags on phones, vertical on the desktop rail, page scroll preserved.
 assert.match(css, /\.rl-rail \{[\s\S]*?touch-action: pan-y pinch-zoom/);
 assert.match(css, /@media \(min-width: 821px\)\s*\{\s*\.rl-rail \{\s*touch-action: pan-x pinch-zoom/);

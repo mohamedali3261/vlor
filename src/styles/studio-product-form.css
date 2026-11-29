@@ -1,4 +1,9 @@
 .studio-product-form__header { background: linear-gradient(135deg, color-mix(in srgb, var(--color-acid) 12%, var(--color-bone)), var(--color-bone)); }
+/* Mobile: the drawer is a full-screen sheet; keep the save bar above the home indicator. */
+@media (max-width: 767px) {
+  .studio-product-form__actions { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+  .studio-product-form__header p.mt-1 { display: none; }
+}
 .studio-product-form__section-heading { display: flex; align-items: center; gap: .65rem; color: var(--color-ink); }
 .studio-product-form__section-heading span { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: .6rem; background: color-mix(in srgb, var(--color-acid) 24%, var(--color-bone)); font-size: .65rem; font-weight: 800; }
 .studio-product-form__section-heading h3 { font-size: .8rem; font-weight: 800; }
