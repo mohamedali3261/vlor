@@ -44,5 +44,5 @@ assert.equal(byLabel('نقل لأسفل · b').props.disabled,false);
 await act(async()=>view.unmount());
 const css=readFileSync('src/styles/studio-image-scale.css','utf8');
 assert.match(css,/grid-template-rows: minmax\(0, 1fr\)/);
-assert.match(css,/max-width: 60%;[\s\S]*?height: 60%;[\s\S]*?object-fit: contain/);
+assert.match(css,/max-width: 45%;[\s\S]*?height: 45%;[\s\S]*?object-fit: contain/);
 console.log('Studio ordering, filter protection, conflict refresh and bounded preview passed.');

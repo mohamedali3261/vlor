@@ -9,7 +9,7 @@ export function HomePage() {
   const { c } = useContent();
 
   return (
-    <div key="home" className="anim-page" style={{ "--product-image-scale": "var(--home-product-image-scale)" } as CSSProperties}>
+    <div key="home" className="anim-page" style={{ "--product-image-scale": "var(--shop-grid-product-image-scale)" } as CSSProperties}>
       <Hero />
       {c.sections.runwayLookbook && <RunwayLookbook />}
       {c.sections.featured && <Featured />}

@@ -3,9 +3,10 @@ import { readFileSync } from 'node:fs';
 
 const read = (path) => readFileSync(path, 'utf8');
 
-// 1. Every product-card list honours the studio "shop product card images" scale.
-for (const file of ['src/pages/Shop/ProductGrid.tsx', 'src/pages/Product/RelatedScents.tsx', 'src/pages/Wishlist/WishlistPage.tsx']) {
-  assert.ok(read(file).includes('--shop-grid-product-image-scale'), `${file} must scope the shop card image scale`);
+// 1. Every product-card list honours the studio "product card images" scale —
+//    shop list, related scents, wishlist and the homepage cards share one control.
+for (const file of ['src/pages/Shop/ProductGrid.tsx', 'src/pages/Product/RelatedScents.tsx', 'src/pages/Wishlist/WishlistPage.tsx', 'src/pages/Home/HomePage.tsx']) {
+  assert.ok(read(file).includes('--shop-grid-product-image-scale'), `${file} must scope the shared card image scale`);
 }
 
 // 2. On phones the studio scale is what you see: activation and focus keep the tilt but never add their own shrink.

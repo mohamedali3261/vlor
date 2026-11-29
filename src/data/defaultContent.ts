@@ -377,7 +377,7 @@ export function mergeContent(stored: DeepPartial<SiteContent> | null | undefined
   const validColour = (value: unknown, fallback: string) =>
     typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
   const imageScale = (value: unknown, fallback: number) =>
-    typeof value === "number" && Number.isFinite(value) ? Math.min(150, Math.max(50, Math.round(value))) : fallback;
+    typeof value === "number" && Number.isFinite(value) ? Math.min(200, Math.max(50, Math.round(value))) : fallback;
   const legacyImageScale = imageScale(result.theme?.productImageScale, 100);
   result.theme = {
     ...result.theme,
