@@ -8,6 +8,7 @@ import { useStore } from "@/context/StoreContext";
 import { useLang } from "@/i18n/LanguageContext";
 import { pickCardRevealVariant } from "@/motion";
 import type { Product } from "@/types";
+import type { CSSProperties } from "react";
 
 export function RelatedScents({ product }: { product: Product }) {
   const { t } = useLang();
@@ -31,7 +32,8 @@ export function RelatedScents({ product }: { product: Product }) {
             }
           />
         </Reveal>
-        <div className="related-cards mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        {/* Related cards follow the studio "shop product card images" scale like every other card list. */}
+        <div className="related-cards mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4" style={{ "--product-image-scale": "var(--shop-grid-product-image-scale)" } as CSSProperties}>
           {related.map((item, index) => (
             <Reveal key={item.id} variant={pickCardRevealVariant(index)} delay={index * 65}>
               <ProductCard product={item} />

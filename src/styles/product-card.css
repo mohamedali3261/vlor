@@ -510,7 +510,9 @@ html[lang="ar"] .pc-card { --pc-photo-tilt: -14deg; }
   .related-cards .pc-card { height: 360px; max-width: 250px; }
   .related-cards .pc-bottle-link { height: 150px; }
   .related-cards .pc-fragrance-name { font-size: 1.35rem; }
-  .pc-card.pc-scroll-active .pc-user-image { rotate: var(--pc-photo-tilt); scale: 0.85; }
+  /* The studio image scale is what phones show: keep the tilt, drop the extra shrink. */
+  .pc-card.pc-scroll-active .pc-user-image { rotate: var(--pc-photo-tilt); }
+  .pc-card:focus-within .pc-user-image { rotate: var(--pc-photo-tilt); }
   .pc-card.pc-scroll-active { box-shadow: 0 34px 70px -32px rgba(77,51,8, 1); }
   .pc-card.pc-scroll-active .pc-disc { clip-path: circle(330px at 80% -18%); }
   [dir="rtl"] .pc-card.pc-scroll-active .pc-disc { clip-path: circle(330px at 20% -18%); }

@@ -11,7 +11,10 @@ import { whatsappUrl } from "@/lib/messaging";
 import { Link } from "@/lib/router";
 import { emitBagPulse } from "@/motion";
 import { ContactCTA } from "@/pages/Home/ContactCTA";
-import { useMemo } from "react";
+import { useMemo, type CSSProperties } from "react";
+
+/** Wishlist cards follow the studio "shop product card images" scale like every other card list. */
+const cardScale = { "--product-image-scale": "var(--shop-grid-product-image-scale)" } as CSSProperties;
 
 export function WishlistPage() {
   const { lang, l, t, x } = useLang();
@@ -121,7 +124,7 @@ export function WishlistPage() {
       {/* Saved Grid or Empty State */}
       <section className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 sm:py-10 lg:px-10">
         {savedProducts.length > 0 ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6" style={cardScale}>
             {savedProducts.map((product, index) => (
               <Reveal key={product.id} delay={(index % 3) * 55}>
                 <ProductCard product={product} priority={index < 3} />
@@ -168,7 +171,7 @@ export function WishlistPage() {
                 {t("footer.shopAll")}
               </Link>
             </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5" style={cardScale}>
               {suggested.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
