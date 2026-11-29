@@ -10,3 +10,15 @@ export function runwayWheel(current: number, last: number, delta: number): { tar
     consume: true,
   };
 }
+
+/**
+ * Snap a finished drag to the nearest scent. A quick flick (velocity along the
+ * collection in px/ms) travels one extra scent, like a native swipe carousel.
+ */
+export function runwayFlick(target: number, last: number, velocity: number, moved: number): number {
+  const max = Math.max(0, last);
+  const position = Math.min(max, Math.max(0, target));
+  if (moved < 6) return Math.round(position);
+  const flick = velocity > 0.5 ? 1 : velocity < -0.5 ? -1 : 0;
+  return Math.min(max, Math.max(0, Math.round(position) + flick));
+}
