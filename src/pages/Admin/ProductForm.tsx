@@ -381,7 +381,7 @@ export function ProductForm({
               </button>
             </div>
 
-            <ProductImagesEditor images={draft.images} uploading={uploading} setUploading={setUploading}
+            <ProductImagesEditor images={draft.images} uploading={uploading} setUploading={setUploading} excludeId={initial?.id}
               onChange={(images) => setDraft((prev) => ({ ...prev, images, legacyCutout: images.length ? prev.legacyCutout : "" }))} />
 
             <Field label={lang === "ar" ? "لون إبراز العطر (في صفحات العرض)" : "Product accent (showcase and product pages)"} hint={lang === "ar" ? "درجات البنفسجي تُعرض بلون تمييز الموقع." : "Purple tones are displayed using the site accent."}>
