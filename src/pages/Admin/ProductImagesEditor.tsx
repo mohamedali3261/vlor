@@ -2,6 +2,7 @@ import { ImageSizeComparison, type ImageSizes } from "@/pages/Admin/ImageSizeCom
 import { SmartImage } from "@/components/ui/Primitives";
 import { useLang } from "@/i18n/LanguageContext";
 import { ImageError, uploadImageToD1 } from "@/lib/image";
+import { uploadFailureMessage, uploadProductImages } from "@/lib/productImageUpload";
 import { MAX_PRODUCT_IMAGES, promoteProductImage, removeProductImage, setPrimaryImage } from "@/lib/productImages";
 import { useEffect, useRef, useState } from "react";
 
@@ -17,6 +18,7 @@ export function ProductImagesEditor({ images, onChange, uploading, setUploading 
   const [mainUrl, setMainUrl] = useState("");
   const [extraUrls, setExtraUrls] = useState("");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [sizesByUrl, setSizesByUrl] = useState<Record<string, ImageSizes>>({});
   const current = useRef(images);
   const alive = useRef(true);
@@ -34,22 +36,32 @@ export function ProductImagesEditor({ images, onChange, uploading, setUploading 
     if (values.some((value) => value.length > 2048)) { setError(ar ? "رابط الصورة طويل جداً." : "An image URL is too long."); return; }
     const next = main ? setPrimaryImage(current.current, values[0]) : [...current.current, ...values];
     if (next.length > MAX_PRODUCT_IMAGES) { setError(ar ? "الحد الأقصى 20 صورة للمنتج." : "Maximum 20 images per product."); return; }
-    commit(next); setError("");
+    commit(next); setError(""); setNotice("");
     if (main) setMainUrl(""); else setExtraUrls("");
   };
 
   const upload = async (files: File[], main: boolean) => {
     if (!files.length) return;
-    const capacity = MAX_PRODUCT_IMAGES - current.current.length;
-    if (!main && files.length > capacity) { setError(ar ? "الحد الأقصى 20 صورة للمنتج." : "Maximum 20 images per product."); return; }
-    setError(""); setUploading(true);
+    setError(""); setNotice("");
+    setUploading(true);
     try {
-      for (const file of files) {
-        const result = await uploadImageToD1(file, { product: true });
-        if (!alive.current) return;
-        commit(main ? setPrimaryImage(current.current, result.url) : [...current.current, result.url]);
-        setSizesByUrl((previous) => ({ ...previous, [result.url]: { originalBytes: result.originalBytes, uploadedBytes: result.uploadedBytes } }));
-      }
+      // Every picked file is attempted on its own: two files that happen to
+      // share a name both land, and one failure never drops the rest.
+      const outcome = await uploadProductImages(files, {
+        main,
+        capacity: Math.max(0, MAX_PRODUCT_IMAGES - current.current.length),
+        upload: (file) => uploadImageToD1(file, { product: true }),
+        onUploaded: (result, index) => {
+          if (!alive.current) return;
+          commit(main && index === 0 ? setPrimaryImage(current.current, result.url) : [...current.current, result.url]);
+          setSizesByUrl((previous) => ({ ...previous, [result.url]: { originalBytes: result.originalBytes, uploadedBytes: result.uploadedBytes } }));
+        },
+      });
+      if (!alive.current) return;
+      if (outcome.failed) setError(uploadFailureMessage(outcome.error, outcome.failed, ar));
+      if (outcome.skipped) setNotice(ar
+        ? `أُضيفت ${outcome.added} ${outcome.added === 1 ? "صورة" : "صور"}، و${outcome.skipped === 1 ? "صورة واحدة تجاوزت" : `${outcome.skipped} صور تجاوزت`} الحد الأقصى 20 صورة للمنتج.`
+        : `${outcome.added} image(s) added; ${outcome.skipped} skipped — the maximum is 20 images per product.`);
     } catch (err) {
       if (alive.current) setError(err instanceof ImageError && err.code === "input-size"
         ? (ar ? "حجم الصورة الأصلية يتجاوز 15 ميجابايت." : "The original image exceeds 15 MB.")
@@ -69,7 +81,8 @@ export function ProductImagesEditor({ images, onChange, uploading, setUploading 
       <fieldset disabled={uploading} className="mt-4 space-y-4 disabled:opacity-60">
         <div>
           <label className="block text-xs font-bold" htmlFor="product-main-upload">{ar ? "صورة المنتج الأساسية" : "Main product image"}</label>
-          <input id="product-main-upload" className="product-images-editor__file mt-2 block w-full text-xs" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => { const files = Array.from(e.currentTarget.files ?? []); e.currentTarget.value = ""; void upload(files.slice(0, 1), true); }} />
+          <input id="product-main-upload" className="product-images-editor__file mt-2 block w-full text-xs" type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={(e) => { const files = Array.from(e.currentTarget.files ?? []); e.currentTarget.value = ""; void upload(files, true); }} />
+          <p className="mt-1 text-[11px] text-mist">{ar ? "يمكنك اختيار أكثر من صورة: الأولى تصبح الأساسية والباقي يُضاف كصور إضافية." : "Pick several images: the first becomes primary, the rest join the gallery."}</p>
           <div className="mt-2 flex gap-2"><input value={mainUrl} onChange={(e) => setMainUrl(e.target.value)} className="field min-w-0 flex-1" dir="ltr" placeholder={ar ? "أو رابط الصورة الأساسية" : "Or paste the main image URL"} aria-label={ar ? "رابط الصورة الأساسية" : "Main image URL"} /><button type="button" onClick={() => addLinks(true)} className="rounded-lg border border-ink/20 px-3 text-xs font-bold">{ar ? "إضافة" : "Add"}</button></div>
         </div>
         <div>
@@ -89,6 +102,7 @@ export function ProductImagesEditor({ images, onChange, uploading, setUploading 
         </div>)}</div>}
       </fieldset>
       {uploading && <p role="status" className="mt-3 text-xs text-mist">{ar ? "جاري ضغط الصور ورفعها…" : "Optimising and uploading images…"}</p>}
+      {notice && <p role="status" className="mt-3 text-xs font-bold text-ink">{notice}</p>}
       {error && <p role="alert" className="mt-3 text-xs text-rose-700">{error}</p>}
     </div>
   );

@@ -21,3 +21,17 @@ export function promoteProductImage(images: string[], index: number): string[] {
   return [images[index], ...images.filter((_, i) => i !== index)];
 }
 export const MAX_PRODUCT_IMAGES = 20;
+
+/** Append another product's images to this list: existing links are never
+ * duplicated, blanks are ignored, and the product cap is respected. */
+export function appendProductImages(target: string[], source: string[], cap: number = MAX_PRODUCT_IMAGES): { images: string[]; added: number } {
+  const images = target.filter((src) => typeof src === "string" && src.trim().length > 0);
+  let added = 0;
+  for (const src of source) {
+    if (images.length >= cap) break;
+    if (typeof src !== "string" || !src.trim().length || images.includes(src)) continue;
+    images.push(src);
+    added += 1;
+  }
+  return { images, added };
+}
