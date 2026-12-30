@@ -695,5 +695,560 @@
       "ar": "يختلف حسب التركيبة"
     },
     "createdAt": "2026-11-11"
+  },
+  {
+    "id": "black-afgano",
+    "slug": "black-afgano",
+    "name": {
+      "en": "Black Afgano",
+      "ar": "بلاك أفغانو"
+    },
+    "tagline": {
+      "en": "Coffee · Tobacco · Vanilla",
+      "ar": "قهوة · تبغ · فانيليا"
+    },
+    "description": {
+      "en": "A dark, intense scent profile with roasted coffee, smoky tobacco and a sweet vanilla trail.",
+      "ar": "طابع عطري داكن وقوي يبدأ بالقهوة المحمصة والتبغ المدخن وينتهي بأثر حلو من الفانيليا."
+    },
+    "story": {
+      "en": "Fragrance notes are a general scent profile and may vary with the composition.",
+      "ar": "النوتات وصف عام للطابع العطري وقد تختلف حسب التركيبة."
+    },
+    "price": 150,
+    "sizes": [
+      {
+        "ml": 30,
+        "price": 150
+      },
+      {
+        "ml": 50,
+        "price": 180
+      }
+    ],
+    "category": "oriental",
+    "gender": "men",
+    "moods": [
+      "bold",
+      "warm"
+    ],
+    "notes": {
+      "top": [
+        {
+          "en": "Coffee",
+          "ar": "قهوة"
+        },
+        {
+          "en": "Pink pepper",
+          "ar": "فلفل وردي"
+        }
+      ],
+      "heart": [
+        {
+          "en": "Tobacco",
+          "ar": "تبغ"
+        },
+        {
+          "en": "Incense",
+          "ar": "بخور"
+        },
+        {
+          "en": "Cedar",
+          "ar": "أرز"
+        }
+      ],
+      "base": [
+        {
+          "en": "Vanilla",
+          "ar": "فانيليا"
+        },
+        {
+          "en": "Amber",
+          "ar": "عنبر"
+        },
+        {
+          "en": "Musk",
+          "ar": "مسك"
+        }
+      ]
+    },
+    "images": [],
+    "accent": "#9B8EC4",
+    "showOnHome": true,
+    "showOnShop": true,
+    "isNew": true,
+    "rating": 0,
+    "reviews": 0,
+    "longevity": "Varies by composition",
+    "sillage": {
+      "en": "Varies by composition",
+      "ar": "يختلف حسب التركيبة"
+    },
+    "createdAt": "2026-11-29"
+  },
+  {
+    "id": "lacoste-white",
+    "slug": "lacoste-white",
+    "name": {
+      "en": "Lacoste White",
+      "ar": "لاكوست وايت"
+    },
+    "tagline": {
+      "en": "Grapefruit · Rosemary · Suede",
+      "ar": "جريب فروت · إكليل الجبل · جلد سويدي"
+    },
+    "description": {
+      "en": "A clean, elegant scent profile with bright grapefruit, aromatic rosemary and a soft suede finish.",
+      "ar": "طابع عطري نظيف وأنيق يبدأ بانتعاش الجريب فروت وإكليل الجبل ويستقر على جلد سويدي ناعم."
+    },
+    "story": {
+      "en": "Fragrance notes are a general scent profile and may vary with the composition.",
+      "ar": "النوتات وصف عام للطابع العطري وقد تختلف حسب التركيبة."
+    },
+    "price": 150,
+    "sizes": [
+      {
+        "ml": 30,
+        "price": 150
+      },
+      {
+        "ml": 50,
+        "price": 180
+      }
+    ],
+    "category": "fresh",
+    "gender": "men",
+    "moods": [
+      "fresh"
+    ],
+    "notes": {
+      "top": [
+        {
+          "en": "Grapefruit",
+          "ar": "جريب فروت"
+        },
+        {
+          "en": "Rosemary",
+          "ar": "إكليل الجبل"
+        },
+        {
+          "en": "Cardamom",
+          "ar": "هيل"
+        }
+      ],
+      "heart": [
+        {
+          "en": "Orange blossom",
+          "ar": "زهر البرتقال"
+        },
+        {
+          "en": "Jasmine",
+          "ar": "ياسمين"
+        }
+      ],
+      "base": [
+        {
+          "en": "Cedarwood",
+          "ar": "خشب الأرز"
+        },
+        {
+          "en": "Suede",
+          "ar": "جلد سويدي"
+        },
+        {
+          "en": "Vetiver",
+          "ar": "نجيل الهند"
+        }
+      ]
+    },
+    "images": [],
+    "accent": "#CDE8E4",
+    "showOnHome": true,
+    "showOnShop": true,
+    "isNew": true,
+    "rating": 0,
+    "reviews": 0,
+    "longevity": "Varies by composition",
+    "sillage": {
+      "en": "Varies by composition",
+      "ar": "يختلف حسب التركيبة"
+    },
+    "createdAt": "2026-11-29"
+  },
+  {
+    "id": "bleu-chanel",
+    "slug": "bleu-chanel",
+    "name": {
+      "en": "Bleu Chanel",
+      "ar": "بلو شانل"
+    },
+    "tagline": {
+      "en": "Citrus · Mint · Sandalwood",
+      "ar": "حمضيات · نعناع · خشب الصندل"
+    },
+    "description": {
+      "en": "A confident aromatic scent profile with citrus and mint over incense, sandalwood and cedar.",
+      "ar": "طابع عطري واثق يجمع الحمضيات والنعناع فوق البخور وخشب الصندل والأرز."
+    },
+    "story": {
+      "en": "Fragrance notes are a general scent profile and may vary with the composition.",
+      "ar": "النوتات وصف عام للطابع العطري وقد تختلف حسب التركيبة."
+    },
+    "price": 150,
+    "sizes": [
+      {
+        "ml": 30,
+        "price": 150
+      },
+      {
+        "ml": 50,
+        "price": 180
+      }
+    ],
+    "category": "woody",
+    "gender": "men",
+    "moods": [
+      "fresh",
+      "bold"
+    ],
+    "notes": {
+      "top": [
+        {
+          "en": "Grapefruit",
+          "ar": "جريب فروت"
+        },
+        {
+          "en": "Lemon",
+          "ar": "ليمون"
+        },
+        {
+          "en": "Mint",
+          "ar": "نعناع"
+        }
+      ],
+      "heart": [
+        {
+          "en": "Ginger",
+          "ar": "زنجبيل"
+        },
+        {
+          "en": "Nutmeg",
+          "ar": "جوزة الطيب"
+        },
+        {
+          "en": "Jasmine",
+          "ar": "ياسمين"
+        }
+      ],
+      "base": [
+        {
+          "en": "Incense",
+          "ar": "بخور"
+        },
+        {
+          "en": "Sandalwood",
+          "ar": "خشب الصندل"
+        },
+        {
+          "en": "Cedar",
+          "ar": "أرز"
+        }
+      ]
+    },
+    "images": [],
+    "accent": "#A9C6E8",
+    "showOnHome": true,
+    "showOnShop": true,
+    "isNew": true,
+    "rating": 0,
+    "reviews": 0,
+    "longevity": "Varies by composition",
+    "sillage": {
+      "en": "Varies by composition",
+      "ar": "يختلف حسب التركيبة"
+    },
+    "createdAt": "2026-11-29"
+  },
+  {
+    "id": "yara-candy",
+    "slug": "yara-candy",
+    "name": {
+      "en": "Yara Candy",
+      "ar": "يارا كاندي"
+    },
+    "tagline": {
+      "en": "Candy · Jasmine · Caramel",
+      "ar": "حلوى · ياسمين · كراميل"
+    },
+    "description": {
+      "en": "A playful, sweet scent profile with a candy opening, soft jasmine and a warm caramel base.",
+      "ar": "طابع عطري حلو ومرح يبدأ بنوتة الحلوى وياسمين ناعم وقاعدة كراميل دافئة."
+    },
+    "story": {
+      "en": "Fragrance notes are a general scent profile and may vary with the composition.",
+      "ar": "النوتات وصف عام للطابع العطري وقد تختلف حسب التركيبة."
+    },
+    "price": 150,
+    "sizes": [
+      {
+        "ml": 30,
+        "price": 150
+      },
+      {
+        "ml": 50,
+        "price": 180
+      }
+    ],
+    "category": "floral",
+    "gender": "women",
+    "moods": [
+      "floral",
+      "warm"
+    ],
+    "notes": {
+      "top": [
+        {
+          "en": "Green apple",
+          "ar": "تفاح أخضر"
+        },
+        {
+          "en": "Blackcurrant",
+          "ar": "كشمش أسود"
+        },
+        {
+          "en": "Bergamot",
+          "ar": "برجموت"
+        }
+      ],
+      "heart": [
+        {
+          "en": "Candy accord",
+          "ar": "نوتة الحلوى"
+        },
+        {
+          "en": "Jasmine",
+          "ar": "ياسمين"
+        },
+        {
+          "en": "Orange blossom",
+          "ar": "زهر البرتقال"
+        }
+      ],
+      "base": [
+        {
+          "en": "Vanilla",
+          "ar": "فانيليا"
+        },
+        {
+          "en": "Caramel",
+          "ar": "كراميل"
+        },
+        {
+          "en": "Musk",
+          "ar": "مسك"
+        }
+      ]
+    },
+    "images": [],
+    "accent": "#D9A6EE",
+    "showOnHome": true,
+    "showOnShop": true,
+    "isNew": true,
+    "rating": 0,
+    "reviews": 0,
+    "longevity": "Varies by composition",
+    "sillage": {
+      "en": "Varies by composition",
+      "ar": "يختلف حسب التركيبة"
+    },
+    "createdAt": "2026-11-29"
+  },
+  {
+    "id": "pink-sugar",
+    "slug": "pink-sugar",
+    "name": {
+      "en": "Pink Sugar",
+      "ar": "بينك شوجر"
+    },
+    "tagline": {
+      "en": "Cotton candy · Licorice · Vanilla",
+      "ar": "حلوى القطن · عرق السوس · فانيليا"
+    },
+    "description": {
+      "en": "A sweet, cheerful scent profile spun from cotton candy, licorice and a vanilla caramel cloud.",
+      "ar": "طابع عطري حلو ومبهج من حلوى القطن وعرق السوس وسحابة فانيليا وكراميل."
+    },
+    "story": {
+      "en": "Fragrance notes are a general scent profile and may vary with the composition.",
+      "ar": "النوتات وصف عام للطابع العطري وقد تختلف حسب التركيبة."
+    },
+    "price": 150,
+    "sizes": [
+      {
+        "ml": 30,
+        "price": 150
+      },
+      {
+        "ml": 50,
+        "price": 180
+      }
+    ],
+    "category": "floral",
+    "gender": "women",
+    "moods": [
+      "floral",
+      "warm"
+    ],
+    "notes": {
+      "top": [
+        {
+          "en": "Bergamot",
+          "ar": "برجموت"
+        },
+        {
+          "en": "Sicilian orange",
+          "ar": "برتقال صقلي"
+        },
+        {
+          "en": "Fig leaf",
+          "ar": "ورق التين"
+        }
+      ],
+      "heart": [
+        {
+          "en": "Licorice",
+          "ar": "عرق السوس"
+        },
+        {
+          "en": "Red fruits",
+          "ar": "فواكه حمراء"
+        },
+        {
+          "en": "Cotton candy",
+          "ar": "حلوى القطن"
+        }
+      ],
+      "base": [
+        {
+          "en": "Vanilla",
+          "ar": "فانيليا"
+        },
+        {
+          "en": "Caramel",
+          "ar": "كراميل"
+        },
+        {
+          "en": "Musk",
+          "ar": "مسك"
+        }
+      ]
+    },
+    "images": [],
+    "accent": "#F5A9C8",
+    "showOnHome": true,
+    "showOnShop": true,
+    "isNew": true,
+    "rating": 0,
+    "reviews": 0,
+    "longevity": "Varies by composition",
+    "sillage": {
+      "en": "Varies by composition",
+      "ar": "يختلف حسب التركيبة"
+    },
+    "createdAt": "2026-11-29"
+  },
+  {
+    "id": "hugo-black",
+    "slug": "hugo-black",
+    "name": {
+      "en": "Hugo Black",
+      "ar": "هوجو بلاك"
+    },
+    "tagline": {
+      "en": "Apple · Cinnamon · Vanilla",
+      "ar": "تفاح · قرفة · فانيليا"
+    },
+    "description": {
+      "en": "A warm, magnetic scent profile with crisp apple, spiced cinnamon and a smooth vanilla base.",
+      "ar": "طابع عطري دافئ وجذاب يبدأ بالتفاح المنعش وقرفة التوابل وقاعدة فانيليا ناعمة."
+    },
+    "story": {
+      "en": "Fragrance notes are a general scent profile and may vary with the composition.",
+      "ar": "النوتات وصف عام للطابع العطري وقد تختلف حسب التركيبة."
+    },
+    "price": 150,
+    "sizes": [
+      {
+        "ml": 30,
+        "price": 150
+      },
+      {
+        "ml": 50,
+        "price": 180
+      }
+    ],
+    "category": "woody",
+    "gender": "women",
+    "moods": [
+      "bold",
+      "warm"
+    ],
+    "notes": {
+      "top": [
+        {
+          "en": "Apple",
+          "ar": "تفاح"
+        },
+        {
+          "en": "Plum",
+          "ar": "برقوق"
+        },
+        {
+          "en": "Bergamot",
+          "ar": "برجموت"
+        }
+      ],
+      "heart": [
+        {
+          "en": "Cinnamon",
+          "ar": "قرفة"
+        },
+        {
+          "en": "Geranium",
+          "ar": "جيرانيوم"
+        },
+        {
+          "en": "Clove",
+          "ar": "قرنفل"
+        }
+      ],
+      "base": [
+        {
+          "en": "Vanilla",
+          "ar": "فانيليا"
+        },
+        {
+          "en": "Sandalwood",
+          "ar": "خشب الصندل"
+        },
+        {
+          "en": "Cedar",
+          "ar": "أرز"
+        }
+      ]
+    },
+    "images": [],
+    "accent": "#A7B3CC",
+    "showOnHome": true,
+    "showOnShop": true,
+    "isNew": true,
+    "rating": 0,
+    "reviews": 0,
+    "longevity": "Varies by composition",
+    "sillage": {
+      "en": "Varies by composition",
+      "ar": "يختلف حسب التركيبة"
+    },
+    "createdAt": "2026-11-29"
   }
 ]

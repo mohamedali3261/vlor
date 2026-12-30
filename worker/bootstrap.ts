@@ -160,15 +160,23 @@ async function applyVlorBrandMigration(db: D1Database): Promise<void> {
 // Some installations deploy the Worker without running D1 migrations. Add the
 // requested scents once there as well, without changing owner-managed products,
 // including archived items. D1 batch is atomic; the marker prevents later
-// requests from re-adding a product the owner has deliberately removed.
+// requests from re-adding a product the owner has deliberately removed. The
+// marker version is bumped per batch so live stores already carrying an older
+// batch receive the new scents too. The second batch also ships with starter
+// stock, because the catalogue price/stock migrations have already run there;
+// the byte-identical data check keeps owner-managed rows untouched.
+const REQUESTED_SCENTS_V2 = ["black-afgano", "lacoste-white", "bleu-chanel", "yara-candy", "pink-sugar", "hugo-black"]
+  .map((id) => NEW_PRODUCTS.find((p) => p.id === id))
+  .filter((p): p is (typeof NEW_PRODUCTS)[number] => p !== undefined);
+
 async function ensureRequestedScents(db: D1Database): Promise<void> {
-  const marker = await db.prepare("SELECT value FROM store_meta WHERE key='requested_scents_v1'").first<{ value: string }>();
+  const marker = await db.prepare("SELECT value FROM store_meta WHERE key='requested_scents_v2'").first<{ value: string }>();
   if (marker?.value === '1') return;
 
   const inserts = NEW_PRODUCTS.map((p) => db.prepare(`
     INSERT OR IGNORE INTO products (id, slug, category_id, data)
     SELECT ?, ?, ?, ?
-    WHERE NOT EXISTS (SELECT 1 FROM store_meta WHERE key='requested_scents_v1' AND value='1')
+    WHERE NOT EXISTS (SELECT 1 FROM store_meta WHERE key='requested_scents_v2' AND value='1')
       AND NOT EXISTS (
         SELECT 1 FROM products existing
         WHERE existing.id = ? OR existing.slug = ?
@@ -179,9 +187,18 @@ async function ensureRequestedScents(db: D1Database): Promise<void> {
       )
   `).bind(p.id, p.slug, p.category, JSON.stringify(p), p.id, p.slug, p.name.en, p.name.ar));
 
+  // Starter stock only for products this batch actually inserts: the quantity=0
+  // rows the inventory trigger creates are flipped to 5 when the stored data is
+  // exactly what this batch ships (never a copy the owner saved themselves).
+  const starterStock = REQUESTED_SCENTS_V2.map((p) => db.prepare(
+    "UPDATE inventory SET quantity = 5 WHERE quantity = 0 AND product_id = ? " +
+    "AND EXISTS (SELECT 1 FROM products WHERE products.id = inventory.product_id AND products.data = ?)"
+  ).bind(p.id, JSON.stringify(p)));
+
   await db.batch([
     ...inserts,
-    db.prepare("INSERT INTO store_meta(key, value) VALUES ('requested_scents_v1', '1') ON CONFLICT(key) DO UPDATE SET value=excluded.value"),
+    ...starterStock,
+    db.prepare("INSERT INTO store_meta(key, value) VALUES ('requested_scents_v2', '1') ON CONFLICT(key) DO UPDATE SET value=excluded.value"),
   ]);
 }
 
