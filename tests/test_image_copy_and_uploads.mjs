@@ -76,6 +76,14 @@ assert.match(editor, /uploadProductImages/, 'the editor drives uploads through t
 assert.doesNotMatch(editor, /files\.slice\(0, 1\)/, 'the main picker no longer drops extra files');
 assert.match(editor, /id="product-main-upload"[^>]*multiple/, 'the main image picker accepts several files');
 assert.match(editor, /uploadFailureMessage/, 'batch failures are reported per count');
+// One-click clone: a button in the editor appends another product's images to
+// the product being edited, via the shared append helper.
+assert.match(editor, /استنساخ كل الصور من منتج آخر/, 'the editor offers the clone-images button');
+assert.match(editor, /استنساخ الصور/, 'the clone button is labelled');
+assert.match(editor, /const \{ images: next, added \} = appendProductImages\(current\.current, sourceImages\)/, 'cloning appends through the shared helper');
+assert.match(editor, /excludeId/, 'the edited product cannot clone from itself');
+const form = readFileSync('src/pages/Admin/ProductForm.tsx', 'utf8');
+assert.match(form, /excludeId=\{initial\?\.id\}/, 'the form passes the edited product id');
 const panel = readFileSync('src/pages/Admin/CopyProductImages.tsx', 'utf8');
 assert.match(panel, /appendProductImages/, 'the copy panel uses the shared append helper');
 assert.match(panel, /countDirtyDrafts/, 'the copy panel refuses to run over dirty drafts');
