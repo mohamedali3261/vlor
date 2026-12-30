@@ -8,6 +8,7 @@ import { ProductForm } from "@/pages/Admin/ProductForm";
 import { ImageOptimization } from "@/pages/Admin/ImageOptimization";
 import { ImageStockEditor } from "@/pages/Admin/ImageStockEditor";
 import { UnifyProductImages } from "@/pages/Admin/UnifyProductImages";
+import { CopyProductImages } from "@/pages/Admin/CopyProductImages";
 import { ProductTable } from "@/pages/Admin/ProductTable";
 import { ContentEditor } from "@/pages/Admin/ContentEditor";
 import { StoreSettingsForm } from "@/pages/Admin/StoreSettingsForm";
@@ -210,6 +211,7 @@ export function AdminPage() {
                 </div>
               </div>
               <UnifyProductImages products={products} reloadProducts={reloadProducts} disabled={formOpen} />
+              <CopyProductImages products={products} reloadProducts={reloadProducts} saveProduct={saveProduct} disabled={formOpen} />
               <ImageOptimization disabled={formOpen} />
               <ImageStockEditor products={products} disabled={formOpen} />
               <ProductTable products={products} onEdit={openEdit} onDelete={handleDelete} onReorder={reorderProducts} onReload={reloadProducts} />
