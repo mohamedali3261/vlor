@@ -30,6 +30,14 @@ for (const part of [
 ]) assert.ok(tsx.includes(part), `runway wires up ${part}`);
 assert.match(tsx, /s\.lv = s\.lv \* 0\.6/, 'drag velocity is smoothed for flick detection');
 assert.match(tsx, /setPointerCapture/, 'drag keeps the pointer even off the element');
+// Mobile: the rail cards are almost entirely links and buttons, so the drag must
+// start from them too — otherwise swiping on a card does nothing. The tap-vs-drag
+// distinction is handled by the moved<6 threshold plus click suppression.
+const railStart = tsx.indexOf('className="rl-rail"');
+const railBlock = tsx.slice(railStart, tsx.indexOf('onClickCapture', railStart));
+assert.ok(railStart > 0, 'rail block found');
+assert.ok(!railBlock.includes('closest("a, button")'), 'rail drags start on links too, not only on the gaps');
+assert.match(railBlock, /onPointerDown/, 'rail owns its drag start');
 
 const css = readFileSync('src/styles/runway-lookbook.css', 'utf8');
 for (const part of [

@@ -605,7 +605,11 @@ export function RunwayLookbook() {
           className="rl-rail"
           aria-label={x("Perfumes in the collection", "عطور المجموعة")}
           onPointerDown={(e) => {
-            if ((e.target as HTMLElement | null)?.closest("a, button")) return;
+            // Drags may start on the card's links and buttons themselves — on
+            // mobile the card is almost entirely a link, and refusing to drag
+            // there made the rail feel frozen. A tap (moved < 6px) still falls
+            // through to the link or button; a real drag is swallowed by the
+            // click-capture suppression below.
             const s = animRef.current;
             s.down = true;
             s.pointerId = e.pointerId;
