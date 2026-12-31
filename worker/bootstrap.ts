@@ -164,19 +164,27 @@ async function applyVlorBrandMigration(db: D1Database): Promise<void> {
 // marker version is bumped per batch so live stores already carrying an older
 // batch receive the new scents too. The second batch also ships with starter
 // stock, because the catalogue price/stock migrations have already run there;
-// the byte-identical data check keeps owner-managed rows untouched.
+// the byte-identical data check keeps owner-managed rows untouched. Version 3
+// additionally normalises the owner-requested genders (madawi -> unisex,
+// hugo-black -> men) — the owner explicitly asked for these two fields, so
+// overwriting them is intended, and nothing else on those rows changes.
 const REQUESTED_SCENTS_V2 = ["black-afgano", "lacoste-white", "bleu-chanel", "yara-candy", "pink-sugar", "hugo-black"]
   .map((id) => NEW_PRODUCTS.find((p) => p.id === id))
   .filter((p): p is (typeof NEW_PRODUCTS)[number] => p !== undefined);
 
+const REQUESTED_GENDER_FIXES: ReadonlyArray<readonly [string, string]> = [
+  ["madawi", "unisex"],
+  ["hugo-black", "men"],
+];
+
 async function ensureRequestedScents(db: D1Database): Promise<void> {
-  const marker = await db.prepare("SELECT value FROM store_meta WHERE key='requested_scents_v2'").first<{ value: string }>();
+  const marker = await db.prepare("SELECT value FROM store_meta WHERE key='requested_scents_v3'").first<{ value: string }>();
   if (marker?.value === '1') return;
 
   const inserts = NEW_PRODUCTS.map((p) => db.prepare(`
     INSERT OR IGNORE INTO products (id, slug, category_id, data)
     SELECT ?, ?, ?, ?
-    WHERE NOT EXISTS (SELECT 1 FROM store_meta WHERE key='requested_scents_v2' AND value='1')
+    WHERE NOT EXISTS (SELECT 1 FROM store_meta WHERE key='requested_scents_v3' AND value='1')
       AND NOT EXISTS (
         SELECT 1 FROM products existing
         WHERE existing.id = ? OR existing.slug = ?
@@ -195,10 +203,18 @@ async function ensureRequestedScents(db: D1Database): Promise<void> {
     "AND EXISTS (SELECT 1 FROM products WHERE products.id = inventory.product_id AND products.data = ?)"
   ).bind(p.id, JSON.stringify(p)));
 
+  // Gender corrections requested by the owner, applied to the requested scents
+  // only (never to owner-created products).
+  const genderFixes = REQUESTED_GENDER_FIXES.map(([id, gender]) => db.prepare(
+    "UPDATE products SET data = json_set(data, '$.gender', ?), updated_at = CURRENT_TIMESTAMP " +
+    "WHERE id = ? AND archived = 0 AND json_valid(data) AND json_extract(data, '$.gender') IS NOT ?"
+  ).bind(gender, id, gender));
+
   await db.batch([
     ...inserts,
     ...starterStock,
-    db.prepare("INSERT INTO store_meta(key, value) VALUES ('requested_scents_v2', '1') ON CONFLICT(key) DO UPDATE SET value=excluded.value"),
+    ...genderFixes,
+    db.prepare("INSERT INTO store_meta(key, value) VALUES ('requested_scents_v3', '1') ON CONFLICT(key) DO UPDATE SET value=excluded.value"),
   ]);
 }
 

@@ -90,6 +90,8 @@ class RequestedScentsTests(unittest.TestCase):
         white_oud = next(p for p in NEW_PRODUCTS if p["id"] == "white-oud")
         self.assertTrue(all(not group for group in white_oud["notes"].values()))
         self.assertIn("تختلف", white_oud["description"]["ar"])
+        madawi = next(p for p in NEW_PRODUCTS if p["id"] == "madawi")
+        self.assertEqual(madawi["gender"], "unisex", "the owner moved madawi to unisex")
 
     def test_second_batch_covers_the_requested_six_with_genders(self):
         expected = {
@@ -98,7 +100,7 @@ class RequestedScentsTests(unittest.TestCase):
             "bleu-chanel": ("Bleu Chanel", "بلو شانل", "men"),
             "yara-candy": ("Yara Candy", "يارا كاندي", "women"),
             "pink-sugar": ("Pink Sugar", "بينك شوجر", "women"),
-            "hugo-black": ("Hugo Black", "هوجو بلاك", "women"),
+            "hugo-black": ("Hugo Black", "هوجو بلاك", "men"),
         }
         for pid, (en, ar, gender) in expected.items():
             product = next(p for p in NEW_PRODUCTS if p["id"] == pid)

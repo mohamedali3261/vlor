@@ -132,7 +132,7 @@
       }
     ],
     "category": "floral",
-    "gender": "women",
+    "gender": "unisex",
     "moods": [
       "floral",
       "fresh"
@@ -1188,7 +1188,7 @@
       }
     ],
     "category": "woody",
-    "gender": "women",
+    "gender": "men",
     "moods": [
       "bold",
       "warm"
